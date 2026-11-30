@@ -1,39 +1,53 @@
-import { Routes, Route, Link } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
+import { ReadingListProvider } from './context/ReadingListContext';
+import Navbar from './components/Navbar';
+import ProtectedRoute from './components/ProtectedRoute';
 import HomePage from './pages/HomePage';
 import BookDetail from './pages/BookDetail';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import SpaceBookingPage from './pages/SpaceBookingPage';
+import ReadingListPage from './pages/ReadingListPage';
 
 function App() {
   return (
-    <div className="app-container">
-      <header className="navbar">
-        <div className="nav-container">
-          <Link to="/" className="brand-logo" aria-label="Library Home">
-            <span className="logo-icon" aria-hidden="true">📚</span>
-            <div className="brand-text">
-              <span className="brand-title">Athenaeum</span>
-              <span className="brand-subtitle">Patron Catalog</span>
-            </div>
-          </Link>
+    <ReadingListProvider>
+      <div className="app-container">
+        <Navbar />
 
-          <nav className="nav-links">
-            <Link to="/" className="nav-link active">Catalog</Link>
-          </nav>
-        </div>
-      </header>
+        <main className="main-content">
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/books/:id" element={<BookDetail />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route
+              path="/space-booking"
+              element={
+                <ProtectedRoute>
+                  <SpaceBookingPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/book-space"
+              element={
+                <ProtectedRoute>
+                  <SpaceBookingPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/reading-list" element={<ReadingListPage />} />
+          </Routes>
+        </main>
 
-      <main className="main-content">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/books/:id" element={<BookDetail />} />
-        </Routes>
-      </main>
-
-      <footer className="footer">
-        <div className="footer-container">
-          <p>© {new Date().getFullYear()} Library Management System. Patron-facing Catalog.</p>
-        </div>
-      </footer>
-    </div>
+        <footer className="footer">
+          <div className="footer-container">
+            <p>© {new Date().getFullYear()} Library Management System. Patron-facing Catalog & Spaces.</p>
+          </div>
+        </footer>
+      </div>
+    </ReadingListProvider>
   );
 }
 

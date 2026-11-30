@@ -1,10 +1,24 @@
 import { Link } from 'react-router-dom';
+import { useReadingList } from '../context/ReadingListContext';
 
 function BookCard({ book }) {
   if (!book) return null;
 
+  const { isInReadingList, addBook, removeBook } = useReadingList();
+  const inList = isInReadingList(book.id);
+
   const isAvailable = (book.availableCopies ?? 0) > 0;
   const genreName = book.genre?.name || 'General';
+
+  const handleToggleReadingList = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (inList) {
+      removeBook(book.id);
+    } else {
+      addBook(book);
+    }
+  };
 
   return (
     <article className="book-card" data-testid={`book-card-${book.id}`}>
@@ -40,6 +54,15 @@ function BookCard({ book }) {
       </div>
 
       <div className="book-card-actions">
+        <button
+          type="button"
+          className={`btn-reading-list-toggle ${inList ? 'btn-in-list' : ''}`}
+          onClick={handleToggleReadingList}
+          aria-label={inList ? `Remove ${book.title} from reading list` : `Add ${book.title} to reading list`}
+        >
+          {inList ? '✓ In Reading List' : '+ Add to Reading List'}
+        </button>
+
         <Link
           to={`/books/${book.id}`}
           className="btn-view-details"

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { useReadingList } from '../context/ReadingListContext';
 
 function BookDetailSkeleton() {
   return (
@@ -24,6 +25,8 @@ function BookDetail() {
   const [book, setBook] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  const { isInReadingList, addBook, removeBook } = useReadingList();
 
   const fetchBook = async () => {
     if (!id) return;
@@ -90,6 +93,7 @@ function BookDetail() {
     );
   }
 
+  const inList = isInReadingList(book.id);
   const isAvailable = (book.availableCopies ?? 0) > 0;
   const publishedDate = book.publishedAt
     ? new Date(book.publishedAt).toLocaleDateString(undefined, {
@@ -98,6 +102,14 @@ function BookDetail() {
         day: 'numeric',
       })
     : 'Not specified';
+
+  const handleToggleReadingList = () => {
+    if (inList) {
+      removeBook(book.id);
+    } else {
+      addBook(book);
+    }
+  };
 
   return (
     <div className="book-detail-page" data-testid="book-detail-page">
@@ -163,6 +175,16 @@ function BookDetail() {
                   <span className="spec-value mono text-sm">{book.id}</span>
                 </div>
               )}
+            </div>
+
+            <div className="detail-actions-bar">
+              <button
+                type="button"
+                className={`btn-detail-reading-list ${inList ? 'btn-in-list' : ''}`}
+                onClick={handleToggleReadingList}
+              >
+                {inList ? '✓ Saved in Reading List' : '+ Add to Reading List'}
+              </button>
             </div>
           </div>
         </div>
