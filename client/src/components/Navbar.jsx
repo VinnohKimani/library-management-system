@@ -14,6 +14,8 @@ function Navbar() {
     // ignore
   }
 
+  const isLibrarian = user?.role === 'LIBRARIAN';
+
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('access_token');
@@ -51,6 +53,12 @@ function Navbar() {
               {count}
             </span>
           </Link>
+
+          {isLibrarian && (
+            <Link to="/admin" className="nav-link nav-admin-badge">
+              Admin
+            </Link>
+          )}
 
           {token ? (
             <div className="user-nav-group">

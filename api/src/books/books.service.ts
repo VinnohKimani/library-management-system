@@ -42,7 +42,7 @@ export class BooksService {
       page = Number(genreIdOrParams.page) || 1;
       limit = Number(genreIdOrParams.limit) || 10;
     } else {
-      genreId = genreIdOrParams;
+      genreId = typeof genreIdOrParams === 'string' ? genreIdOrParams : undefined;
       search = searchParam;
       page = Number(pageParam) || 1;
       limit = Number(limitParam) || 10;
