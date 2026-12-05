@@ -1602,3 +1602,7 @@ a {
   font-weight: 700;
   border-radius: var(--radius-sm);
 }
+
+.my-bookings-section {
+  margin-top: 2rem;
+}

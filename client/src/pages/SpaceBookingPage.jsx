@@ -1,25 +1,80 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
-const AVAILABLE_SPACES = [
-  { id: 'quiet-room-a', name: 'Quiet Study Pod A (1 Person)', capacity: '1 person', location: '1st Floor - East Wing' },
-  { id: 'quiet-room-b', name: 'Quiet Study Pod B (1 Person)', capacity: '1 person', location: '1st Floor - East Wing' },
-  { id: 'group-study-1', name: 'Collaborative Group Room 1 (4-6 People)', capacity: '6 people', location: '2nd Floor - Innovation Hub' },
-  { id: 'group-study-2', name: 'Collaborative Group Room 2 (4-6 People)', capacity: '6 people', location: '2nd Floor - Innovation Hub' },
-  { id: 'media-lab', name: 'Digital Media & Production Lab', capacity: '8 people', location: 'Basement - Creative Suite' },
-  { id: 'conference-room', name: 'Executive Meeting & Seminar Room', capacity: '16 people', location: '3rd Floor - Boardroom' },
+const FALLBACK_SPACES = [
+  { id: 'quiet-room-a', name: 'Quiet Study Pod A', capacity: 1, location: '1st Floor - East Wing' },
+  { id: 'quiet-room-b', name: 'Quiet Study Pod B', capacity: 1, location: '1st Floor - East Wing' },
+  { id: 'group-study-1', name: 'Collaborative Group Room 1', capacity: 6, location: '2nd Floor - Innovation Hub' },
+  { id: 'group-study-2', name: 'Collaborative Group Room 2', capacity: 6, location: '2nd Floor - Innovation Hub' },
+  { id: 'media-lab', name: 'Digital Media & Production Lab', capacity: 8, location: 'Lower Level - Creative Suite' },
+  { id: 'conference-room', name: 'Seminar & Workshop Room', capacity: 16, location: '3rd Floor - Learning Commons' },
 ];
 
 function SpaceBookingPage() {
+  const [spaces, setSpaces] = useState([]);
+  const [loadingSpaces, setLoadingSpaces] = useState(true);
+  const [myBookings, setMyBookings] = useState([]);
+
   const [space, setSpace] = useState('');
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
   const [purpose, setPurpose] = useState('');
 
+  const [submitting, setSubmitting] = useState(false);
   const [submittedBooking, setSubmittedBooking] = useState(null);
   const [error, setError] = useState(null);
 
-  const handleSubmit = (e) => {
+  const rawApiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+  const baseUrl = rawApiUrl.replace(/\/+$/, '');
+  const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+
+  const fetchMyBookings = async () => {
+    if (!token) return;
+    try {
+      const res = await fetch(`${baseUrl}/bookings`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setMyBookings(Array.isArray(data) ? data : []);
+      }
+    } catch (err) {
+      console.warn('Could not load user bookings:', err);
+    }
+  };
+
+  useEffect(() => {
+    const fetchSpaces = async () => {
+      setLoadingSpaces(true);
+      try {
+        let res = await fetch(`${baseUrl}/spaces`);
+        if (!res.ok && token) {
+          res = await fetch(`${baseUrl}/bookings/spaces`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+        }
+
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            setSpaces(data);
+            return;
+          }
+        }
+        setSpaces(FALLBACK_SPACES);
+      } catch (err) {
+        console.warn('Falling back to default space list:', err);
+        setSpaces(FALLBACK_SPACES);
+      } finally {
+        setLoadingSpaces(false);
+      }
+    };
+
+    fetchSpaces();
+    fetchMyBookings();
+  }, []);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
 
@@ -43,28 +98,58 @@ function SpaceBookingPage() {
       return;
     }
 
-    const selectedSpaceObj = AVAILABLE_SPACES.find((s) => s.id === space) || { name: space };
+    setSubmitting(true);
 
-    const bookingRecord = {
-      id: `booking-${Date.now()}`,
-      spaceId: space,
-      spaceName: selectedSpaceObj.name,
-      date,
-      startTime,
-      endTime,
-      purpose,
-      createdAt: new Date().toISOString(),
-    };
-
-    // Store in localStorage for user records
     try {
-      const existingBookings = JSON.parse(localStorage.getItem('user_space_bookings') || '[]');
-      localStorage.setItem('user_space_bookings', JSON.stringify([bookingRecord, ...existingBookings]));
-    } catch (saveErr) {
-      console.warn('Could not save booking to localStorage:', saveErr);
-    }
+      const startIso = new Date(`${date}T${startTime}`).toISOString();
+      const endIso = new Date(`${date}T${endTime}`).toISOString();
 
-    setSubmittedBooking(bookingRecord);
+      const response = await fetch(`${baseUrl}/bookings`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          spaceId: space,
+          date,
+          startTime: startIso,
+          endTime: endIso,
+          purpose: purpose.trim() || undefined,
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        if (response.status === 409) {
+          throw new Error(
+            data.message ||
+              'This study space is already booked for the selected time window. Please choose another time or room.',
+          );
+        }
+        throw new Error(data.message || `Booking failed (${response.status}).`);
+      }
+
+      const selectedSpaceObj = spaces.find((s) => s.id === space) || { name: data.space?.name || space };
+
+      setSubmittedBooking({
+        id: data.id,
+        spaceName: data.space?.name || selectedSpaceObj.name,
+        date,
+        startTime,
+        endTime,
+        purpose: data.purpose || purpose,
+        status: data.status || 'CONFIRMED',
+      });
+
+      fetchMyBookings();
+    } catch (err) {
+      console.error('Booking submission error:', err);
+      setError(err.message || 'Unable to submit booking. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleBookAnother = () => {
@@ -74,6 +159,7 @@ function SpaceBookingPage() {
     setStartTime('');
     setEndTime('');
     setPurpose('');
+    setError(null);
   };
 
   return (
@@ -81,7 +167,7 @@ function SpaceBookingPage() {
       <div className="booking-page-header">
         <h1 className="page-title">Reserve a Library Space</h1>
         <p className="page-subtitle">
-          Book quiet study pods, group collaboration rooms, or digital media suites with your patron credentials.
+          Book quiet study pods, group collaboration rooms, or digital media suites with real-time conflict checking.
         </p>
       </div>
 
@@ -90,7 +176,7 @@ function SpaceBookingPage() {
           <div className="confirmation-icon" aria-hidden="true">🎉</div>
           <h2 className="confirmation-title">Booking Confirmed!</h2>
           <p className="confirmation-message">
-            Your space reservation has been successfully registered. Please arrive on time and present your patron ID.
+            Your space reservation has been confirmed in the library system. Please arrive on time and present your patron ID.
           </p>
 
           <div className="booking-details-summary">
@@ -105,6 +191,10 @@ function SpaceBookingPage() {
             <div className="summary-item">
               <span className="summary-label">Time Window</span>
               <span className="summary-value">{submittedBooking.startTime} – {submittedBooking.endTime}</span>
+            </div>
+            <div className="summary-item">
+              <span className="summary-label">Status</span>
+              <span className="summary-value">{submittedBooking.status}</span>
             </div>
             <div className="summary-item">
               <span className="summary-label">Reservation ID</span>
@@ -139,12 +229,16 @@ function SpaceBookingPage() {
                 className="form-select"
                 value={space}
                 onChange={(e) => setSpace(e.target.value)}
+                disabled={loadingSpaces}
                 required
               >
-                <option value="">-- Choose a library space --</option>
-                {AVAILABLE_SPACES.map((item) => (
+                <option value="">
+                  {loadingSpaces ? 'Loading spaces...' : '-- Choose a library space --'}
+                </option>
+                {spaces.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.name} ({item.capacity})
+                    {item.name} ({item.capacity} {item.capacity === 1 ? 'person' : 'people'})
+                    {item.location ? ` — ${item.location}` : ''}
                   </option>
                 ))}
               </select>
@@ -214,12 +308,41 @@ function SpaceBookingPage() {
             </div>
 
             <div className="booking-actions">
-              <button type="submit" className="btn-submit-booking">
-                Confirm Reservation
+              <button
+                type="submit"
+                className="btn-submit-booking"
+                disabled={submitting || loadingSpaces}
+              >
+                {submitting ? 'Checking availability & booking...' : 'Confirm Reservation'}
               </button>
             </div>
           </form>
         </div>
+      )}
+
+      {myBookings.length > 0 && (
+        <section className="my-bookings-section" aria-label="Your Space Bookings">
+          <h2 className="admin-card-title">Your Recent Reservations</h2>
+          <div className="reading-list-items">
+            {myBookings.map((booking) => (
+              <div key={booking.id} className="reading-list-item-card">
+                <div className="item-cover-icon" aria-hidden="true">🏛️</div>
+                <div className="item-info">
+                  <h3 className="item-title">{booking.space?.name || booking.spaceId}</h3>
+                  <p className="item-author">
+                    {new Date(booking.startTime).toLocaleDateString()} •{' '}
+                    {new Date(booking.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} –{' '}
+                    {new Date(booking.endTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </p>
+                  {booking.purpose && <span className="text-sm text-subtle">{booking.purpose}</span>}
+                </div>
+                <span className={`status-badge badge-${booking.status?.toLowerCase()}`}>
+                  {booking.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );

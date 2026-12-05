@@ -4,24 +4,27 @@ import { useReadingList } from '../context/ReadingListContext';
 
 function ReadingListPage() {
   const { readingList, removeBook, clearList, count } = useReadingList();
-  const [borrowSubmitted, setBorrowSubmitted] = useState(false);
+  const [borrowSubmittedCount, setBorrowSubmittedCount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [borrowError, setBorrowError] = useState(null);
 
   const token = localStorage.getItem('token') || localStorage.getItem('access_token');
 
   const handleRequestBorrow = async () => {
-    if (!token) return;
+    if (!token || readingList.length === 0) return;
     setSubmitting(true);
     setBorrowError(null);
+    setBorrowSubmittedCount(0);
 
     try {
       const rawApiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
       const baseUrl = rawApiUrl.replace(/\/+$/, '');
 
-      // Send borrow requests for books in reading list
+      let successCount = 0;
+      const errors = [];
+
       for (const item of readingList) {
-        await fetch(`${baseUrl}/borrow-requests`, {
+        const res = await fetch(`${baseUrl}/borrow-requests`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -29,13 +32,28 @@ function ReadingListPage() {
           },
           body: JSON.stringify({ bookId: item.id }),
         });
+
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          errors.push(`${item.title}: ${data.message || `HTTP ${res.status}`}`);
+        } else {
+          successCount += 1;
+        }
       }
 
-      setBorrowSubmitted(true);
+      if (errors.length > 0 && successCount === 0) {
+        throw new Error(errors.join('; '));
+      }
+
+      setBorrowSubmittedCount(successCount);
+      if (errors.length > 0) {
+        setBorrowError(`Some items could not be requested: ${errors.join('; ')}`);
+      } else {
+        clearList();
+      }
     } catch (err) {
-      console.warn('API error submitting borrow request:', err);
-      // Still show success fallback for demo/offline
-      setBorrowSubmitted(true);
+      console.error('Error submitting borrow request:', err);
+      setBorrowError(err.message || 'Failed to submit borrow request. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -64,9 +82,10 @@ function ReadingListPage() {
         )}
       </div>
 
-      {borrowSubmitted && (
+      {borrowSubmittedCount > 0 && (
         <div className="borrow-success-banner" role="status">
-          <strong>Borrow Request Submitted!</strong> The library staff has received your request for {count} books. Please collect your items within 48 hours.
+          <strong>Borrow Request Submitted!</strong> The library staff has received your request for{' '}
+          {borrowSubmittedCount} {borrowSubmittedCount === 1 ? 'book' : 'books'}. Please collect your items within 48 hours.
         </div>
       )}
 
@@ -81,7 +100,7 @@ function ReadingListPage() {
           <div className="state-icon" aria-hidden="true">📖</div>
           <h2 className="state-title">Your Reading List is Empty</h2>
           <p className="state-message">
-            Browse our catalog and tap "Add to Reading List" on any book card to save books for later.
+            Browse our catalog and tap &quot;Add to Reading List&quot; on any book card to save books for later.
           </p>
           <Link to="/" className="btn-back-home">
             Browse Catalog

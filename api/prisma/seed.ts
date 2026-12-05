@@ -5,7 +5,10 @@ const prisma = new PrismaClient();
 
 async function main() {
   console.log("Resetting tables...");
+  await prisma.booking.deleteMany();
+  await prisma.borrowRequest.deleteMany();
   await prisma.review.deleteMany();
+  await prisma.space.deleteMany();
   await prisma.book.deleteMany();
   await prisma.genre.deleteMany();
   await prisma.user.deleteMany();
@@ -14,7 +17,7 @@ async function main() {
   const librarianPassword = await bcrypt.hash("librarian123", 10);
   const patronPassword = await bcrypt.hash("patron123", 10);
 
-  await prisma.user.create({
+  const librarian = await prisma.user.create({
     data: {
       email: "librarian@plp.dev",
       name: "Chief Librarian",
@@ -23,7 +26,7 @@ async function main() {
     },
   });
 
-  await prisma.user.create({
+  const patron = await prisma.user.create({
     data: {
       email: "patron@plp.dev",
       name: "John Patron",
@@ -93,7 +96,6 @@ async function main() {
         availableCopies: 2,
         genreId: sciFi.id,
       },
-
       {
         title: "The Hobbit",
         author: "J.R.R. Tolkien",
@@ -126,7 +128,6 @@ async function main() {
         availableCopies: 3,
         genreId: fantasy.id,
       },
-
       {
         title: "The Da Vinci Code",
         author: "Dan Brown",
@@ -159,7 +160,6 @@ async function main() {
         availableCopies: 5,
         genreId: mystery.id,
       },
-
       {
         title: "Sapiens",
         author: "Yuval Noah Harari",
@@ -195,7 +195,83 @@ async function main() {
     ],
   });
 
-  console.log("Seeding completed: 4 genres, 16 books.");
+  console.log("Seeding study spaces...");
+  await prisma.space.createMany({
+    data: [
+      {
+        name: "Quiet Study Pod A",
+        capacity: 1,
+        location: "1st Floor - East Wing",
+        description: "Sound-insulated solo study booth with desk lamp and power outlets.",
+      },
+      {
+        name: "Quiet Study Pod B",
+        capacity: 1,
+        location: "1st Floor - East Wing",
+        description: "Quiet individual workspace ideal for exam preparation.",
+      },
+      {
+        name: "Collaborative Group Room 1",
+        capacity: 6,
+        location: "2nd Floor - Innovation Hub",
+        description: "Equipped with whiteboard, 55-inch screen, and HDMI/USB-C hub.",
+      },
+      {
+        name: "Collaborative Group Room 2",
+        capacity: 6,
+        location: "2nd Floor - Innovation Hub",
+        description: "Flexible group workspace designed for team discussions.",
+      },
+      {
+        name: "Digital Media & Production Lab",
+        capacity: 8,
+        location: "Lower Level - Creative Suite",
+        description: "Audio/video editing workstations and podcast recording equipment.",
+      },
+      {
+        name: "Seminar & Workshop Room",
+        capacity: 16,
+        location: "3rd Floor - Learning Commons",
+        description: "Large room for study workshops, tutoring circles, and presentations.",
+      },
+    ],
+  });
+
+  console.log("Seeding sample book reviews...");
+  const dune = await prisma.book.findUnique({ where: { isbn: "978-0441172719" } });
+  const atomicHabits = await prisma.book.findUnique({ where: { isbn: "978-0735211292" } });
+
+  if (dune) {
+    await prisma.review.createMany({
+      data: [
+        {
+          bookId: dune.id,
+          userId: patron.id,
+          rating: 5,
+          comment: "A masterpiece of world-building and political intrigue. Essential sci-fi reading.",
+        },
+        {
+          bookId: dune.id,
+          userId: librarian.id,
+          rating: 5,
+          comment: "One of the most requested titles in our science fiction collection.",
+        },
+      ],
+    });
+  }
+
+  if (atomicHabits) {
+    await prisma.review.create({
+      data: {
+        bookId: atomicHabits.id,
+        userId: patron.id,
+        rating: 4,
+        comment: "Practical, actionable framework for building consistent study habits.",
+      },
+    });
+  }
+
+  console.log("Seeding completed: 2 users, 4 genres, 16 books, 6 spaces, and sample reviews.");
 }
 
 main()
