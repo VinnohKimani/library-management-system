@@ -9,6 +9,12 @@ function BookCard({ book }) {
 
   const isAvailable = (book.availableCopies ?? 0) > 0;
   const genreName = book.genre?.name || 'General';
+  const reviews = Array.isArray(book.reviews) ? book.reviews : [];
+  const reviewCount = reviews.length;
+  const averageRating =
+    reviewCount > 0
+      ? (reviews.reduce((sum, r) => sum + (r.rating || 0), 0) / reviewCount).toFixed(1)
+      : null;
 
   const handleToggleReadingList = (e) => {
     e.preventDefault();
@@ -42,6 +48,14 @@ function BookCard({ book }) {
           <Link to={`/books/${book.id}`}>{book.title}</Link>
         </h3>
         <p className="book-author">by {book.author}</p>
+
+        {averageRating && (
+          <div className="book-card-rating" aria-label={`Rated ${averageRating} out of 5 from ${reviewCount} reviews`}>
+            <span className="rating-star-icon" aria-hidden="true">★</span>
+            <span className="rating-score">{averageRating}</span>
+            <span className="rating-count">({reviewCount})</span>
+          </div>
+        )}
 
         <div className="book-meta">
           <span className="book-isbn">

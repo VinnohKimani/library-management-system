@@ -8,6 +8,7 @@ import { UsersModule } from "./users/users.module";
 import { BorrowRequestsModule } from "./borrow-requests/borrow-requests.module";
 import { BookingsModule } from "./bookings/bookings.module";
 import { SpacesModule } from "./spaces/spaces.module";
+import { ReviewsModule } from "./reviews/reviews.module";
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { SpacesModule } from "./spaces/spaces.module";
     BorrowRequestsModule,
     SpacesModule,
     BookingsModule,
+    ReviewsModule,
   ],
 })
 export class AppModule {}
