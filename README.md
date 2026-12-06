@@ -7,12 +7,15 @@ A full-stack patron catalog, borrowing, study space booking, book review, and li
 ## Live Deployed URLs
 
 - **Frontend (Vercel):** https://library-management-system-blue-two.vercel.app
-- **Backend API (Render):** `<ADD_YOUR_RENDER_BACKEND_URL_HERE>` *(e.g., `https://library-management-api.onrender.com`)*
+- **Backend API (Render):** https://library-management-api-0wu7.onrender.com
 - **GitHub Repository:** https://github.com/VinnohKimani/library-management-system
 
-> **Demo Accounts (Seeded in Production):**
-> - **Librarian (Admin):** `librarian@plp.dev` / `librarian123`
-> - **Patron:** `patron@plp.dev` / `patron123`
+> **Demo Accounts for Reviewers (Seeded in Production):**
+
+| Role | Email | Password | Access / Features to Test |
+| :--- | :--- | :--- | :--- |
+| **Librarian (Admin)** | `librarian@plp.dev` | `librarian123` | Unlocks the **`Admin`** tab (`/admin`) to approve/reject/return borrow requests, auto-calculate overdue fines, manage space bookings, and manage books |
+| **Patron** | `patron@plp.dev` | `patron123` | Browse catalog, submit 1–5 star reviews, manage reading list, submit borrow requests, and book study spaces |
 
 ---
 
@@ -175,13 +178,22 @@ npx tsc --noEmit
 
 ## Screenshots
 
-> Add your captured screenshots to `docs/screenshots/` and link them below before final submission:
+### 1. Catalog Home, Search, Genre Filter & Star Ratings
+![Catalog Home](docs/screenshots/catalog-home.jpg)
 
-- **Catalog Home & Search:** `![Catalog Home](docs/screenshots/catalog-home.png)`
-- **Book Detail & Reviews:** `![Book Detail & Reviews](docs/screenshots/book-detail-reviews.png)`
-- **Reading List & Borrow Request:** `![Reading List](docs/screenshots/reading-list.png)`
-- **Study Space Booking & Conflict Check:** `![Space Booking](docs/screenshots/space-booking.png)`
-- **Librarian Admin Dashboard:** `![Admin Dashboard](docs/screenshots/admin-dashboard.png)`
+### 2. Book Detail & Patron Reviews
+![Book Detail](docs/screenshots/book-detail.jpg)
+
+### 3. Reading List & Borrow Request Submission
+![Reading List](docs/screenshots/reading-list.jpg)
+
+![Borrow Request Submitted](docs/screenshots/borrow-submitted.jpg)
+
+### 4. Study Space Reservation Form
+![Space Booking](docs/screenshots/space-booking.jpg)
+
+### 5. Librarian Admin Dashboard (`/admin`)
+![Admin Dashboard](docs/screenshots/admin-dashboard.jpg)
 
 ---
 

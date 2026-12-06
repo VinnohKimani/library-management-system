@@ -9,7 +9,7 @@ This document details how the **Library Management System** (`api/` + `client/` 
 | Component | Platform | Root Directory | Live URL |
 | :--- | :--- | :--- | :--- |
 | **Database** | Neon PostgreSQL (`eu-central-1` / Frankfurt) | N/A | Managed Postgres (`neondb`) |
-| **Backend API** | Render (Node Web Service) | `api` | `<ADD_YOUR_RENDER_BACKEND_URL_HERE>` |
+| **Backend API** | Render (Node Web Service) | `api` | https://library-management-api-0wu7.onrender.com |
 | **Frontend SPA** | Vercel (Vite Static Build) | `client` | https://library-management-system-blue-two.vercel.app |
 
 ---
@@ -58,7 +58,7 @@ This document details how the **Library Management System** (`api/` + `client/` 
    - **Output Directory:** `dist`
 3. Added SPA routing rewrites via `client/vercel.json` (and `client/public/_redirects` for Netlify compatibility) so refreshing deep links such as `/books/:id` or `/space-booking` routes back to `index.html` instead of returning a `404`.
 4. Added Environment Variable:
-   - `VITE_API_URL` (Type: **Config**) = `<YOUR_RENDER_BACKEND_URL>` *(no trailing slash)*
+   - `VITE_API_URL` (Type: **Config**) = `https://library-management-api-0wu7.onrender.com` *(no trailing slash)*
 5. Triggered a fresh **Redeploy** after setting `VITE_API_URL` so Vite bundled the production API URL into `dist/`.
 
 ---
