@@ -1,41 +1,194 @@
-# Library Management System
+# Athenaeum — Full-Stack Library Management System
 
-## Backend Core: Catalog CRUD & Auth System
+A full-stack patron catalog, borrowing, study space booking, book review, and library administration platform built with **NestJS**, **Prisma**, **PostgreSQL**, and **React (Vite)**.
 
-### Endpoints Implemented
+---
 
-- **Genres (`/genres`)**
-  - `POST /genres` — Create a new genre (validated with `CreateGenreDto`)
-  - `GET /genres` — List all genres with their books
-  - `GET /genres/:id` — Retrieve a single genre by ID
-  - `PATCH /genres/:id` — Update a genre by ID (validated with `UpdateGenreDto`)
-  - `DELETE /genres/:id` — Delete a genre by ID
-- **Books (`/books`)**
-  - `POST /books` — Create a book (`LIBRARIAN` only, guarded by `JwtAuthGuard` + `RolesGuard`, validated with `CreateBookDto`)
-  - `GET /books` — List books with query-based filtering (`genreId`), case-insensitive title/author search (`search`), and pagination (`page`, `limit`)
-  - `GET /books/:id` — Retrieve a single book by ID
-  - `PATCH /books/:id` — Update a book (`LIBRARIAN` only, guarded by `JwtAuthGuard` + `RolesGuard`, validated with `UpdateBookDto`)
-  - `DELETE /books/:id` — Delete a book (`LIBRARIAN` only, guarded by `JwtAuthGuard` + `RolesGuard`)
-- **Authentication (`/auth`)**
-  - `POST /auth/register` — Register a user, hash password with `bcrypt`, and issue a JWT
-  - `POST /auth/login` — Authenticate a user, rate-limited with `@nestjs/throttler`, and issue a JWT
-- **Users (`/users`)**
-  - `GET /users/profile` — Retrieve the authenticated user's profile via `@Req()` (`JwtAuthGuard`)
+## Live Deployed URLs
 
-### Postman Collection
+- **Frontend (Vercel):** https://library-management-system-blue-two.vercel.app
+- **Backend API (Render):** `<ADD_YOUR_RENDER_BACKEND_URL_HERE>` *(e.g., `https://library-management-api.onrender.com`)*
+- **GitHub Repository:** https://github.com/VinnohKimani/library-management-system
 
-See [`docs/postman_collection.json`](./docs/postman_collection.json) for ready-to-run requests covering every endpoint built.
+> **Demo Accounts (Seeded in Production):**
+> - **Librarian (Admin):** `librarian@plp.dev` / `librarian123`
+> - **Patron:** `patron@plp.dev` / `patron123`
+
+---
+
+## UN SDG Alignment — SDG 4: Quality Education
+
+This project directly supports **UN Sustainable Development Goal 4 (Quality Education — Ensure inclusive and equitable quality education and promote lifelong learning opportunities for all)**:
+
+- **Equitable Access to Learning Materials:** Provides a clean, searchable digital catalog where patrons can filter by genre, inspect real-time copy availability, and submit borrow requests online without barriers.
+- **Accessible Study Environments:** Enables students and lifelong learners to reserve quiet study pods, collaborative group rooms, and digital media labs with server-side conflict prevention.
+- **Community Knowledge Sharing:** Empowers readers to publish 1–5 star ratings and book reviews to guide peers toward high-impact educational resources.
+- **Transparent Library Operations:** Gives librarians a dedicated dashboard to approve checkouts, calculate overdue fines fairly, and manage shared study spaces efficiently.
+
+---
+
+## Features
+
+### Patron-Facing Experience
+- **Catalog Browsing & Live Search:** Responsive grid of `BookCard` components with debounced live search (by title or author), genre filtering, sorting (title, author, availability), and animated skeleton loading states.
+- **Book Detail Pages:** Full metadata view (ISBN, copy counts, genre description, publication date) plus patron reviews.
+- **Reading List Management:** Context + `useReducer` state (`ADD_BOOK`, `REMOVE_BOOK`, `CLEAR_LIST`, `MERGE_LIST`) persisted in `localStorage`, including guest-to-account reading list merging on login.
+- **Authentication & Route Protection:** JWT-based registration and login (`/auth/register`, `/auth/login`) with rate-limited login (`@nestjs/throttler`) and `ProtectedRoute` guards.
+- **Study Space Reservations:** Controlled booking form wired to `GET /spaces`, `POST /bookings`, and `GET /bookings` with real-time `409 Conflict` overlap prevention.
+
+### Librarian / Admin Operations
+- **Role-Based Access Control (RBAC):** `JwtAuthGuard` + `RolesGuard` restricting catalog mutations, borrow status updates, and admin views to `LIBRARIAN` accounts.
+- **Borrow Request Tracking & Fine Calculation:** Tracks lifecycle (`PENDING` → `APPROVED` → `BORROWED` → `RETURNED`) and automatically computes overdue fines (`calculateFine(dueDate, returnDate, ratePerDay)`).
+- **Admin Dashboard (`client/src/pages/AdminDashboardPage.jsx`):** Tabbed UI for approving/rejecting/returning borrow requests with fine visibility and managing facility bookings.
+
+### Advanced Feature: Book Reviews & Star Ratings
+- **Backend (`api/src/reviews/`):**
+  - `GET /books/:bookId/reviews` — Lists reviews with computed `averageRating` and `reviewCount`.
+  - `POST /books/:bookId/reviews` — Authenticated patrons submit 1–5 star ratings and comments (`CreateReviewDto`), enforcing one review per patron per book (`409 Conflict`).
+  - `DELETE /reviews/:id` — Allows review owners or `LIBRARIAN` users to remove reviews (`403 Forbidden` otherwise).
+- **Frontend:** Star rating averages on catalog `BookCard`s and an interactive star-picker review composer + delete controls on `BookDetail`.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+| :--- | :--- |
+| **Frontend** | React 18, React Router DOM v6, Vite 6, CSS3 (Custom Properties) |
+| **Backend** | NestJS 11, TypeScript 5, Passport JWT, `class-validator`, `@nestjs/throttler`, `bcrypt` |
+| **Database & ORM** | PostgreSQL (Neon), Prisma ORM 6 |
+| **Testing** | Jest 30, `ts-jest`, `@nestjs/testing`, Supertest |
+| **Deployment** | Vercel (Frontend), Render (Backend), Neon (Managed PostgreSQL) |
+
+---
+
+## Folder Structure
+
+```text
+library-management-system/
+├── api/                          # NestJS backend
+│   ├── prisma/
+│   │   ├── migrations/           # Prisma SQL migrations
+│   │   ├── schema.prisma         # Database schema (User, Genre, Book, Review, BorrowRequest, Space, Booking)
+│   │   └── seed.ts               # Idempotent seed script (users, genres, books, spaces, reviews)
+│   ├── src/
+│   │   ├── auth/                 # JWT auth, Passport strategy, RolesGuard & unit tests
+│   │   ├── bookings/             # Space booking CRUD + overlap conflict check & unit tests
+│   │   ├── books/                # Catalog CRUD + search/pagination
+│   │   ├── borrow-requests/      # Borrow tracking, fine-calculator.ts & unit tests
+│   │   ├── genres/               # Genre CRUD
+│   │   ├── prisma/               # PrismaModule & PrismaService
+│   │   ├── reviews/              # Reviews & star ratings API & unit tests
+│   │   ├── spaces/               # Study spaces API
+│   │   ├── users/                # User profile endpoint
+│   │   ├── app.module.ts
+│   │   └── main.ts               # Global ValidationPipe & CORS configuration
+│   └── test/
+│       ├── app.e2e-spec.ts       # E2E integration tests (Supertest)
+│       └── jest-e2e.json
+├── client/                       # React + Vite frontend
+│   ├── public/_redirects         # Netlify SPA fallback
+│   ├── src/
+│   │   ├── components/           # Navbar, BookCard, BookGrid, SearchBar, ProtectedRoute
+│   │   ├── context/              # ReadingListContext (useReducer + localStorage)
+│   │   ├── pages/                # HomePage, BookDetail, LoginPage, RegisterPage, ReadingListPage, SpaceBookingPage, AdminDashboardPage
+│   │   ├── App.jsx
+│   │   └── main.jsx
+│   └── vercel.json               # Vercel SPA rewrite rules
+├── docs/
+│   └── postman_collection.json   # API Postman collection
+├── README.md
+├── DEPLOYMENT.md
+└── CONTRIBUTIONS.md
+```
+
+---
+
+## Local Setup Instructions
+
+### Prerequisites
+- Node.js 20+ and npm
+- PostgreSQL database (local or Neon)
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/VinnohKimani/library-management-system.git
+cd library-management-system
+```
+
+### 2. Backend Setup (`api/`)
+```bash
+cd api
+npm install
+cp .env.example .env
+# Update .env with your DATABASE_URL, DIRECT_URL, JWT_SECRET, and FRONTEND_URL
+
+npx prisma migrate deploy
+npm run prisma:seed
+npm run start:dev
+```
+The API will run at `http://localhost:3000`.
+
+### 3. Frontend Setup (`client/`)
+```bash
+cd ../client
+npm install
+cp .env.example .env
+# Ensure VITE_API_URL=http://localhost:3000
+
+npm run dev
+```
+The frontend will run at `http://localhost:5173`.
+
+---
+
+## API Endpoints Overview
+
+- **Auth:** `POST /auth/register`, `POST /auth/login`
+- **Users:** `GET /users/profile` (JWT)
+- **Genres:** `GET /genres`, `GET /genres/:id`, `POST /genres`, `PATCH /genres/:id`, `DELETE /genres/:id`
+- **Books:** `GET /books` (`genreId`, `search`, `page`, `limit`), `GET /books/:id`, `POST /books` (`LIBRARIAN`), `PATCH /books/:id` (`LIBRARIAN`), `DELETE /books/:id` (`LIBRARIAN`)
+- **Reviews:** `GET /books/:bookId/reviews`, `POST /books/:bookId/reviews` (JWT), `DELETE /reviews/:id` (Owner / `LIBRARIAN`)
+- **Borrow Requests:** `POST /borrow-requests` (JWT), `GET /borrow-requests` (JWT / `LIBRARIAN`), `PATCH /borrow-requests/:id` (`LIBRARIAN`)
+- **Spaces & Bookings:** `GET /spaces`, `POST /spaces` (`LIBRARIAN`), `POST /bookings` (JWT, overlap check), `GET /bookings` (JWT / `LIBRARIAN`), `PATCH /bookings/:id` (JWT)
+
+See [`docs/postman_collection.json`](./docs/postman_collection.json) for sample requests.
+
+---
+
+## Running Tests
+
+```bash
+cd api
+
+# Unit tests (5 suites, 23 tests)
+npm test
+
+# End-to-End tests (1 suite, 8 integration flows)
+npm run test:e2e
+
+# TypeScript compilation check
+npx tsc --noEmit
+```
+
+---
+
+## Screenshots
+
+> Add your captured screenshots to `docs/screenshots/` and link them below before final submission:
+
+- **Catalog Home & Search:** `![Catalog Home](docs/screenshots/catalog-home.png)`
+- **Book Detail & Reviews:** `![Book Detail & Reviews](docs/screenshots/book-detail-reviews.png)`
+- **Reading List & Borrow Request:** `![Reading List](docs/screenshots/reading-list.png)`
+- **Study Space Booking & Conflict Check:** `![Space Booking](docs/screenshots/space-booking.png)`
+- **Librarian Admin Dashboard:** `![Admin Dashboard](docs/screenshots/admin-dashboard.png)`
+
+---
 
 ## Schema Decisions
 
 ### Normalized Genre Reference vs. Embedding
-
-In this schema, the `Book` model references the `Genre` model via a foreign key (`genreId`) with a Prisma `@relation`, rather than embedding the genre as a plain string or sub-document on the book.
-
-- **Data Integrity and Normalization:** Storing genres in an independent table prevents duplicate and inconsistent naming (e.g., "Sci-Fi" vs "Science Fiction").
-- **Maintainability & Query Performance:** Updating or renaming a genre only requires modifying a single row in the database rather than updating thousands of book records.
-- **Relational Aggregations:** Foreign keys allow direct database indexing and fast relational queries, such as retrieving all books under a genre or computing catalog statistics per category.
-
-### Prisma vs. Document Databases (Stretch Reflection)
-
-Modeling in Prisma for PostgreSQL enforces explicit relational integrity through foreign keys, strict schemas, and migrations upfront. In a document database like MongoDB, documents are often denormalized with genres embedded directly inside books to minimize joins at the expense of duplication and potential consistency drift.
+In `api/prisma/schema.prisma`, the `Book` model references `Genre` via a foreign key (`genreId`) rather than embedding genre strings directly inside each book document:
+- **Data Integrity & Normalization:** Prevents inconsistent naming (e.g., `"Sci-Fi"` vs `"Science Fiction"`).
+- **Maintainability:** Renaming or updating a genre description only updates one row in the `Genre` table.
+- **Relational Queries:** Enables indexed filtering and relational aggregations across books and genres.
