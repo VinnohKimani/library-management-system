@@ -33,10 +33,11 @@ This project directly supports **UN Sustainable Development Goal 4 (Quality Educ
 ## Features
 
 ### Patron-Facing Experience
+- **Editorial Archival UI & Real Book Covers:** Warm paper-and-ink design system pairing **Fraunces** (editorial serif), **DM Sans**, and **JetBrains Mono** with custom SVG iconography (zero emoji clutter), authentic 2:3 book cover photography (`BookCover.jsx` via `coverUrl` / Open Library Covers API with typographic cloth-bound fallback), accessible focus rings, and inline confirmation UX.
 - **Catalog Browsing & Live Search:** Responsive grid of `BookCard` components with debounced live search (by title or author), genre filtering, sorting (title, author, availability), and animated skeleton loading states.
 - **Book Detail Pages:** Full metadata view (ISBN, copy counts, genre description, publication date) plus patron reviews.
 - **Reading List Management:** Context + `useReducer` state (`ADD_BOOK`, `REMOVE_BOOK`, `CLEAR_LIST`, `MERGE_LIST`) persisted in `localStorage`, including guest-to-account reading list merging on login.
-- **Authentication & Route Protection:** JWT-based registration and login (`/auth/register`, `/auth/login`) with rate-limited login (`@nestjs/throttler`) and `ProtectedRoute` guards.
+- **Authentication (Email/Password + Google OAuth) & Route Protection:** JWT-based registration and login (`/auth/register`, `/auth/login`, `/auth/google` via `google-auth-library` ID token verification) with rate-limited login (`@nestjs/throttler`) and `ProtectedRoute` guards.
 - **Study Space Reservations:** Controlled booking form wired to `GET /spaces`, `POST /bookings`, and `GET /bookings` with real-time `409 Conflict` overlap prevention.
 
 ### Librarian / Admin Operations
@@ -57,8 +58,8 @@ This project directly supports **UN Sustainable Development Goal 4 (Quality Educ
 
 | Layer | Technology |
 | :--- | :--- |
-| **Frontend** | React 18, React Router DOM v6, Vite 6, CSS3 (Custom Properties) |
-| **Backend** | NestJS 11, TypeScript 5, Passport JWT, `class-validator`, `@nestjs/throttler`, `bcrypt` |
+| **Frontend** | React 18, React Router DOM v6, Vite 6, Editorial CSS (Fraunces, DM Sans, JetBrains Mono), Google Identity Services |
+| **Backend** | NestJS 11, TypeScript 5, Passport JWT, `google-auth-library`, `class-validator`, `@nestjs/throttler`, `bcrypt` |
 | **Database & ORM** | PostgreSQL (Neon), Prisma ORM 6 |
 | **Testing** | Jest 30, `ts-jest`, `@nestjs/testing`, Supertest |
 | **Deployment** | Vercel (Frontend), Render (Backend), Neon (Managed PostgreSQL) |
@@ -92,7 +93,7 @@ library-management-system/
 ├── client/                       # React + Vite frontend
 │   ├── public/_redirects         # Netlify SPA fallback
 │   ├── src/
-│   │   ├── components/           # Navbar, BookCard, BookGrid, SearchBar, ProtectedRoute
+│   │   ├── components/           # Navbar, BookCard, BookCover, BookGrid, SearchBar, GoogleSignInButton, Icons, ProtectedRoute
 │   │   ├── context/              # ReadingListContext (useReducer + localStorage)
 │   │   ├── pages/                # HomePage, BookDetail, LoginPage, RegisterPage, ReadingListPage, SpaceBookingPage, AdminDashboardPage
 │   │   ├── App.jsx
@@ -147,7 +148,7 @@ The frontend will run at `http://localhost:5173`.
 
 ## API Endpoints Overview
 
-- **Auth:** `POST /auth/register`, `POST /auth/login`
+- **Auth:** `POST /auth/register`, `POST /auth/login`, `POST /auth/google` (Google ID token verification)
 - **Users:** `GET /users/profile` (JWT)
 - **Genres:** `GET /genres`, `GET /genres/:id`, `POST /genres`, `PATCH /genres/:id`, `DELETE /genres/:id`
 - **Books:** `GET /books` (`genreId`, `search`, `page`, `limit`), `GET /books/:id`, `POST /books` (`LIBRARIAN`), `PATCH /books/:id` (`LIBRARIAN`), `DELETE /books/:id` (`LIBRARIAN`)
@@ -164,10 +165,10 @@ See [`docs/postman_collection.json`](./docs/postman_collection.json) for sample 
 ```bash
 cd api
 
-# Unit tests (5 suites, 23 tests)
+# Unit tests (6 suites, 27 tests)
 npm test
 
-# End-to-End tests (1 suite, 8 integration flows)
+# End-to-End tests (1 suite, 9 integration flows)
 npm run test:e2e
 
 # TypeScript compilation check
