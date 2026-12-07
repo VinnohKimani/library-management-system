@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useToast } from '../context/ToastContext';
 import { CalendarIcon, CheckCircleIcon } from '../components/Icons';
 
 const FALLBACK_SPACES = [
@@ -11,6 +12,7 @@ const FALLBACK_SPACES = [
 ];
 
 function SpaceBookingPage() {
+  const toast = useToast();
   const [spaces, setSpaces] = useState([]);
   const [loadingSpaces, setLoadingSpaces] = useState(true);
   const [myBookings, setMyBookings] = useState([]);
@@ -80,22 +82,30 @@ function SpaceBookingPage() {
     setError(null);
 
     if (!space) {
-      setError('Please select a study space.');
+      const msg = 'Please select a study space.';
+      setError(msg);
+      toast.error(msg);
       return;
     }
 
     if (!date) {
-      setError('Please choose a booking date.');
+      const msg = 'Please choose a booking date.';
+      setError(msg);
+      toast.error(msg);
       return;
     }
 
     if (!startTime || !endTime) {
-      setError('Please specify both start time and end time.');
+      const msg = 'Please specify both start time and end time.';
+      setError(msg);
+      toast.error(msg);
       return;
     }
 
     if (startTime >= endTime) {
-      setError('End time must be after the start time.');
+      const msg = 'End time must be after the start time.';
+      setError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -133,10 +143,11 @@ function SpaceBookingPage() {
       }
 
       const selectedSpaceObj = spaces.find((s) => s.id === space) || { name: data.space?.name || space };
+      const confirmedName = data.space?.name || selectedSpaceObj.name;
 
       setSubmittedBooking({
         id: data.id,
-        spaceName: data.space?.name || selectedSpaceObj.name,
+        spaceName: confirmedName,
         date,
         startTime,
         endTime,
@@ -144,10 +155,13 @@ function SpaceBookingPage() {
         status: data.status || 'CONFIRMED',
       });
 
+      toast.success(`Reserved ${confirmedName} for ${date}.`);
       fetchMyBookings();
     } catch (err) {
       console.error('Booking submission error:', err);
-      setError(err.message || 'Unable to submit booking. Please try again.');
+      const msg = err.message || 'Unable to submit booking. Please try again.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }

@@ -1,4 +1,4 @@
-import { createContext, useContext, useReducer, useEffect } from 'react';
+import { createContext, useContext, useReducer, useEffect, useCallback } from 'react';
 
 export const ReadingListContext = createContext();
 
@@ -6,8 +6,41 @@ export const ADD_BOOK = 'ADD_BOOK';
 export const REMOVE_BOOK = 'REMOVE_BOOK';
 export const CLEAR_LIST = 'CLEAR_LIST';
 export const MERGE_LIST = 'MERGE_LIST';
+export const SET_LIST = 'SET_LIST';
 
-const STORAGE_KEY = 'readingList';
+const GUEST_STORAGE_KEY = 'readingList';
+
+function getCurrentUserId() {
+  try {
+    const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+    if (!token) return null;
+    const rawUser = localStorage.getItem('user');
+    if (!rawUser) return null;
+    const parsed = JSON.parse(rawUser);
+    return parsed?.id || null;
+  } catch {
+    return null;
+  }
+}
+
+function getStorageKeyForUser(userId) {
+  return userId ? `readingList_${userId}` : GUEST_STORAGE_KEY;
+}
+
+function readStoredList(key) {
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) {
+        return parsed;
+      }
+    }
+  } catch (error) {
+    console.warn(`Failed to parse reading list from ${key}:`, error);
+  }
+  return [];
+}
 
 export function readingListReducer(state, action) {
   switch (action.type) {
@@ -22,7 +55,6 @@ export function readingListReducer(state, action) {
     }
 
     case REMOVE_BOOK: {
-      // payload can be book object, id string/number, or bookId property
       const target = action.payload !== undefined ? action.payload : (action.bookId || action.id || action.book);
       const idToRemove = target && typeof target === 'object' ? target.id : target;
       return state.filter((item) => item.id !== idToRemove);
@@ -41,57 +73,94 @@ export function readingListReducer(state, action) {
       return [...state, ...newItems];
     }
 
+    case SET_LIST: {
+      return Array.isArray(action.payload) ? action.payload : [];
+    }
+
     default:
       return state;
   }
 }
 
 function getInitialState() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed)) {
-        return parsed;
-      }
-    }
-  } catch (error) {
-    console.warn('Failed to parse reading list from localStorage:', error);
-  }
-  return [];
+  const userId = getCurrentUserId();
+  return readStoredList(getStorageKeyForUser(userId));
 }
 
 export function ReadingListProvider({ children }) {
   const [readingList, dispatch] = useReducer(readingListReducer, [], getInitialState);
 
-  // Sync to localStorage on every state update
+  // Sync active reading list exclusively to the current user's isolated key (or guest key)
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(readingList));
+      const userId = getCurrentUserId();
+      const key = getStorageKeyForUser(userId);
+      localStorage.setItem(key, JSON.stringify(readingList));
     } catch (error) {
       console.error('Failed to persist reading list to localStorage:', error);
     }
   }, [readingList]);
 
-  const addBook = (book) => {
+  const addBook = useCallback((book) => {
     dispatch({ type: ADD_BOOK, payload: book });
-  };
+  }, []);
 
-  const removeBook = (bookOrId) => {
+  const removeBook = useCallback((bookOrId) => {
     dispatch({ type: REMOVE_BOOK, payload: bookOrId });
-  };
+  }, []);
 
-  const clearList = () => {
+  const clearList = useCallback(() => {
     dispatch({ type: CLEAR_LIST });
-  };
+  }, []);
 
-  const mergeList = (books) => {
+  const mergeList = useCallback((books) => {
     dispatch({ type: MERGE_LIST, payload: books });
-  };
+  }, []);
 
-  const isInReadingList = (bookId) => {
-    return readingList.some((item) => item.id === bookId);
-  };
+  /**
+   * Called after login/register: isolates each user's reading list so one user
+   * (e.g., an admin) never inherits a previously signed-in user's reading list,
+   * while still merging true pre-login guest selections.
+   */
+  const syncForUser = useCallback((user) => {
+    if (!user?.id) return;
+    const userKey = getStorageKeyForUser(user.id);
+    const savedUserList = readStoredList(userKey);
+    const guestList = readStoredList(GUEST_STORAGE_KEY);
+
+    const existingIds = new Set(savedUserList.map((item) => item.id));
+    const merged = [
+      ...savedUserList,
+      ...guestList.filter((item) => item && item.id && !existingIds.has(item.id)),
+    ];
+
+    try {
+      localStorage.setItem(userKey, JSON.stringify(merged));
+      localStorage.removeItem(GUEST_STORAGE_KEY);
+    } catch (error) {
+      console.warn('Could not sync user reading list:', error);
+    }
+
+    dispatch({ type: SET_LIST, payload: merged });
+  }, []);
+
+  /**
+   * Called on sign-out: clears the in-memory list and guest key without deleting
+   * the signed-out user's saved per-user list (`readingList_<userId>`).
+   */
+  const resetForLogout = useCallback(() => {
+    try {
+      localStorage.removeItem(GUEST_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    dispatch({ type: CLEAR_LIST });
+  }, []);
+
+  const isInReadingList = useCallback(
+    (bookId) => readingList.some((item) => item.id === bookId),
+    [readingList],
+  );
 
   const value = {
     readingList,
@@ -101,6 +170,8 @@ export function ReadingListProvider({ children }) {
     removeBook,
     clearList,
     mergeList,
+    syncForUser,
+    resetForLogout,
     isInReadingList,
   };
 

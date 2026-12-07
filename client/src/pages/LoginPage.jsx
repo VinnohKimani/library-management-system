@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useReadingList } from '../context/ReadingListContext';
+import { useToast } from '../context/ToastContext';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 import { BookOpenIcon } from '../components/Icons';
 
@@ -12,7 +13,8 @@ function LoginPage() {
 
   const navigate = useNavigate();
   const location = useLocation();
-  const { readingList, mergeList } = useReadingList();
+  const { syncForUser } = useReadingList();
+  const toast = useToast();
 
   const completeAuthSession = (data) => {
     const token = data.access_token || data.token;
@@ -23,23 +25,8 @@ function LoginPage() {
 
     if (data.user) {
       localStorage.setItem('user', JSON.stringify(data.user));
-
-      try {
-        const userAccountKey = `user_${data.user.id}_readingList`;
-        const savedAccountList = JSON.parse(localStorage.getItem(userAccountKey) || '[]');
-
-        const combined = [...readingList];
-        savedAccountList.forEach((accItem) => {
-          if (!combined.some((item) => item.id === accItem.id)) {
-            combined.push(accItem);
-          }
-        });
-
-        mergeList(savedAccountList);
-        localStorage.setItem(userAccountKey, JSON.stringify(combined));
-      } catch (mergeErr) {
-        console.warn('Could not merge reading list on login:', mergeErr);
-      }
+      syncForUser(data.user);
+      toast.success(`Signed in as ${data.user.name || data.user.email}.`);
     }
 
     const destination = location.state?.from?.pathname || '/';
@@ -72,7 +59,9 @@ function LoginPage() {
       completeAuthSession(data);
     } catch (err) {
       console.error('Login error:', err);
-      setError(err.message || 'An unexpected error occurred during login.');
+      const msg = err.message || 'An unexpected error occurred during login.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -97,7 +86,10 @@ function LoginPage() {
 
         <GoogleSignInButton
           onSuccess={completeAuthSession}
-          onError={(msg) => setError(msg)}
+          onError={(msg) => {
+            setError(msg);
+            toast.error(msg);
+          }}
           label="Continue with Google"
         />
 

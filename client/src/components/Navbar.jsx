@@ -1,9 +1,11 @@
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useReadingList } from '../context/ReadingListContext';
+import { useToast } from '../context/ToastContext';
 import { BookOpenIcon, BookmarkIcon } from './Icons';
 
 function Navbar() {
-  const { count } = useReadingList();
+  const { count, resetForLogout } = useReadingList();
+  const toast = useToast();
   const navigate = useNavigate();
 
   const token = localStorage.getItem('token') || localStorage.getItem('access_token');
@@ -29,6 +31,8 @@ function Navbar() {
     localStorage.removeItem('token');
     localStorage.removeItem('access_token');
     localStorage.removeItem('user');
+    resetForLogout();
+    toast.info('You have signed out.');
     navigate('/login');
   };
 

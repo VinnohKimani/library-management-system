@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useReadingList } from '../context/ReadingListContext';
+import { useToast } from '../context/ToastContext';
 import BookCover from './BookCover';
 import { ArrowRightIcon, BookmarkIcon, StarIcon } from './Icons';
 
@@ -7,6 +8,7 @@ function BookCard({ book }) {
   if (!book) return null;
 
   const { isInReadingList, addBook, removeBook } = useReadingList();
+  const toast = useToast();
   const inList = isInReadingList(book.id);
 
   const isAvailable = (book.availableCopies ?? 0) > 0;
@@ -23,8 +25,10 @@ function BookCard({ book }) {
     e.stopPropagation();
     if (inList) {
       removeBook(book.id);
+      toast.info(`Removed "${book.title}" from your reading list.`);
     } else {
       addBook(book);
+      toast.success(`Saved "${book.title}" to your reading list.`);
     }
   };
 

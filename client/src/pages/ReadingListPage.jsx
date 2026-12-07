@@ -1,15 +1,20 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useReadingList } from '../context/ReadingListContext';
+import { useToast } from '../context/ToastContext';
 import BookCover from '../components/BookCover';
+import ConfirmModal from '../components/ConfirmModal';
 import { BookOpenIcon, TrashIcon } from '../components/Icons';
 
 function ReadingListPage() {
   const { readingList, removeBook, clearList, count } = useReadingList();
+  const toast = useToast();
+
   const [borrowSubmittedCount, setBorrowSubmittedCount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [borrowError, setBorrowError] = useState(null);
-  const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmClearModal, setConfirmClearModal] = useState(false);
+  const [bookToRemove, setBookToRemove] = useState(null);
 
   const token = localStorage.getItem('token') || localStorage.getItem('access_token');
 
@@ -50,20 +55,58 @@ function ReadingListPage() {
 
       setBorrowSubmittedCount(successCount);
       if (errors.length > 0) {
-        setBorrowError(`Some items could not be requested: ${errors.join('; ')}`);
+        const partialMsg = `Some items could not be requested: ${errors.join('; ')}`;
+        setBorrowError(partialMsg);
+        toast.error(partialMsg);
       } else {
         clearList();
+        toast.success(`Submitted borrow request for ${successCount} ${successCount === 1 ? 'volume' : 'volumes'}.`);
       }
     } catch (err) {
       console.error('Error submitting borrow request:', err);
-      setBorrowError(err.message || 'Failed to submit borrow request. Please try again.');
+      const msg = err.message || 'Failed to submit borrow request. Please try again.';
+      setBorrowError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
   };
 
+  const handleConfirmClear = () => {
+    clearList();
+    setConfirmClearModal(false);
+    toast.info('Reading list cleared.');
+  };
+
+  const handleConfirmRemoveBook = () => {
+    if (!bookToRemove) return;
+    removeBook(bookToRemove.id);
+    toast.info(`Removed "${bookToRemove.title}" from your reading list.`);
+    setBookToRemove(null);
+  };
+
   return (
     <div className="reading-list-page" data-testid="reading-list-page">
+      <ConfirmModal
+        isOpen={confirmClearModal}
+        title="Clear reading list?"
+        message={`This will remove all ${count} saved ${count === 1 ? 'volume' : 'volumes'} from your reading list.`}
+        confirmLabel="Clear all"
+        variant="danger"
+        onConfirm={handleConfirmClear}
+        onCancel={() => setConfirmClearModal(false)}
+      />
+
+      <ConfirmModal
+        isOpen={Boolean(bookToRemove)}
+        title="Remove volume from list?"
+        message={bookToRemove ? `Remove "${bookToRemove.title}" from your reading list?` : ''}
+        confirmLabel="Remove"
+        variant="danger"
+        onConfirm={handleConfirmRemoveBook}
+        onCancel={() => setBookToRemove(null)}
+      />
+
       <div className="reading-list-header">
         <div>
           <h1 className="page-title">Reading List</h1>
@@ -74,36 +117,13 @@ function ReadingListPage() {
 
         {count > 0 && (
           <div className="reading-list-actions">
-            {!confirmClear ? (
-              <button
-                type="button"
-                className="btn-clear-reading-list"
-                onClick={() => setConfirmClear(true)}
-              >
-                Clear list
-              </button>
-            ) : (
-              <div className="inline-confirm-group">
-                <span className="confirm-prompt-text">Remove all {count} books?</span>
-                <button
-                  type="button"
-                  className="btn-confirm-danger"
-                  onClick={() => {
-                    clearList();
-                    setConfirmClear(false);
-                  }}
-                >
-                  Confirm
-                </button>
-                <button
-                  type="button"
-                  className="btn-confirm-cancel"
-                  onClick={() => setConfirmClear(false)}
-                >
-                  Cancel
-                </button>
-              </div>
-            )}
+            <button
+              type="button"
+              className="btn-clear-reading-list"
+              onClick={() => setConfirmClearModal(true)}
+            >
+              Clear list
+            </button>
           </div>
         )}
       </div>
@@ -163,7 +183,7 @@ function ReadingListPage() {
                   <button
                     type="button"
                     className="btn-remove-item"
-                    onClick={() => removeBook(book.id)}
+                    onClick={() => setBookToRemove(book)}
                     aria-label={`Remove ${book.title} from reading list`}
                   >
                     <TrashIcon size={14} />
