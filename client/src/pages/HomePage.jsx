@@ -7,12 +7,9 @@ function HomePage() {
   const [genreId, setGenreId] = useState('');
   const [sortBy, setSortBy] = useState('default');
   const [genres, setGenres] = useState([]);
-  const [loadingGenres, setLoadingGenres] = useState(false);
 
-  // Fetch available genres for the filter
   useEffect(() => {
     const fetchGenres = async () => {
-      setLoadingGenres(true);
       try {
         const rawApiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
         const baseUrl = rawApiUrl.replace(/\/+$/, '');
@@ -23,8 +20,6 @@ function HomePage() {
         }
       } catch (err) {
         console.warn('Could not load genres for filter:', err);
-      } finally {
-        setLoadingGenres(false);
       }
     };
 
@@ -42,10 +37,10 @@ function HomePage() {
   return (
     <div className="home-page">
       <section className="hero-banner">
-        <h1 className="hero-title">Explore Our Library Catalog</h1>
+        <div className="hero-eyebrow">Community Lending Archive</div>
+        <h1 className="hero-title">Browse the Collection</h1>
         <p className="hero-description">
-          Discover thousands of titles across literature, science, history, technology, and more.
-          Search by title or author, filter by genre, and check real-time branch availability.
+          Search volumes by title or author, check real-time shelf availability, and save titles to your borrowing list.
         </p>
       </section>
 
@@ -57,7 +52,7 @@ function HomePage() {
 
           <div className="sort-control-wrapper">
             <label htmlFor="sort-select" className="control-label">
-              Sort by:
+              Sort
             </label>
             <select
               id="sort-select"
@@ -66,12 +61,12 @@ function HomePage() {
               onChange={(e) => setSortBy(e.target.value)}
               aria-label="Sort books"
             >
-              <option value="default">Default (Newest)</option>
+              <option value="default">Recently Added</option>
               <option value="title-asc">Title (A – Z)</option>
               <option value="title-desc">Title (Z – A)</option>
               <option value="author-asc">Author (A – Z)</option>
               <option value="author-desc">Author (Z – A)</option>
-              <option value="available-desc">Availability (Most Available)</option>
+              <option value="available-desc">Most Available</option>
             </select>
           </div>
         </div>
@@ -79,7 +74,7 @@ function HomePage() {
         <div className="genre-filter-row">
           <div className="genre-filter-label-group">
             <label htmlFor="genre-select" className="control-label">
-              Genre Filter:
+              Collection
             </label>
             {hasActiveFilters && (
               <button
@@ -87,12 +82,11 @@ function HomePage() {
                 className="btn-clear-filters"
                 onClick={handleResetFilters}
               >
-                Reset Filters
+                Reset filters
               </button>
             )}
           </div>
 
-          {/* Accessible Select Dropdown for Genres */}
           <div className="genre-select-container">
             <select
               id="genre-select"
@@ -101,7 +95,7 @@ function HomePage() {
               onChange={(e) => setGenreId(e.target.value)}
               aria-label="Filter by genre"
             >
-              <option value="">All Genres</option>
+              <option value="">All Collections</option>
               {genres.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.name}
@@ -110,14 +104,13 @@ function HomePage() {
             </select>
           </div>
 
-          {/* Interactive Filter Pills */}
-          <div className="genre-chips-group" role="group" aria-label="Quick genre filter buttons">
+          <div className="genre-chips-group" role="group" aria-label="Filter by genre">
             <button
               type="button"
               className={`genre-chip ${genreId === '' ? 'active' : ''}`}
               onClick={() => setGenreId('')}
             >
-              All Genres
+              All
             </button>
             {genres.map((g) => (
               <button

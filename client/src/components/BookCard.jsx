@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useReadingList } from '../context/ReadingListContext';
+import BookCover from './BookCover';
+import { ArrowRightIcon, BookmarkIcon, StarIcon } from './Icons';
 
 function BookCard({ book }) {
   if (!book) return null;
@@ -28,41 +30,41 @@ function BookCard({ book }) {
 
   return (
     <article className="book-card" data-testid={`book-card-${book.id}`}>
-      <div className="book-card-header">
-        <div className="book-cover-art">
-          <span className="book-cover-icon" aria-hidden="true">📖</span>
-        </div>
-        <div className="book-badges">
-          <span
-            className={`status-badge ${isAvailable ? 'badge-available' : 'badge-unavailable'}`}
-            title={`${book.availableCopies} available out of ${book.totalCopies}`}
-          >
-            {isAvailable ? `${book.availableCopies} Available` : 'Unavailable'}
-          </span>
-          <span className="genre-badge">{genreName}</span>
-        </div>
-      </div>
+      <Link to={`/books/${book.id}`} className="book-card-cover-link" aria-label={`View ${book.title}`}>
+        <BookCover book={book} size="card" />
+        <span
+          className={`card-availability-tag ${isAvailable ? 'is-available' : 'is-unavailable'}`}
+          title={`${book.availableCopies} available out of ${book.totalCopies}`}
+        >
+          <span className="availability-dot" aria-hidden="true" />
+          {isAvailable ? `${book.availableCopies} available` : 'Checked out'}
+        </span>
+      </Link>
 
       <div className="book-card-content">
+        <div className="book-card-top-meta">
+          <span className="genre-tag">{genreName}</span>
+          {averageRating && (
+            <div
+              className="book-card-rating"
+              aria-label={`Rated ${averageRating} out of 5 from ${reviewCount} reviews`}
+            >
+              <StarIcon size={13} filled className="rating-star-icon" />
+              <span className="rating-score">{averageRating}</span>
+              <span className="rating-count">({reviewCount})</span>
+            </div>
+          )}
+        </div>
+
         <h3 className="book-title" title={book.title}>
           <Link to={`/books/${book.id}`}>{book.title}</Link>
         </h3>
-        <p className="book-author">by {book.author}</p>
-
-        {averageRating && (
-          <div className="book-card-rating" aria-label={`Rated ${averageRating} out of 5 from ${reviewCount} reviews`}>
-            <span className="rating-star-icon" aria-hidden="true">★</span>
-            <span className="rating-score">{averageRating}</span>
-            <span className="rating-count">({reviewCount})</span>
-          </div>
-        )}
+        <p className="book-author">{book.author}</p>
 
         <div className="book-meta">
-          <span className="book-isbn">
-            <strong>ISBN:</strong> {book.isbn}
-          </span>
+          <span className="book-isbn">ISBN {book.isbn}</span>
           <span className="book-copies">
-            {book.availableCopies} / {book.totalCopies} copies in library
+            {book.availableCopies} of {book.totalCopies} copies
           </span>
         </div>
       </div>
@@ -72,9 +74,11 @@ function BookCard({ book }) {
           type="button"
           className={`btn-reading-list-toggle ${inList ? 'btn-in-list' : ''}`}
           onClick={handleToggleReadingList}
+          aria-pressed={inList}
           aria-label={inList ? `Remove ${book.title} from reading list` : `Add ${book.title} to reading list`}
         >
-          {inList ? '✓ In Reading List' : '+ Add to Reading List'}
+          <BookmarkIcon size={15} filled={inList} />
+          <span>{inList ? 'Saved' : 'Save to list'}</span>
         </button>
 
         <Link
@@ -82,7 +86,8 @@ function BookCard({ book }) {
           className="btn-view-details"
           aria-label={`View details for ${book.title}`}
         >
-          View Details <span aria-hidden="true">→</span>
+          <span>Details</span>
+          <ArrowRightIcon size={15} />
         </Link>
       </div>
     </article>

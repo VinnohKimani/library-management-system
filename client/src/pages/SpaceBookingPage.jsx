@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { CalendarIcon, CheckCircleIcon } from '../components/Icons';
 
 const FALLBACK_SPACES = [
   { id: 'quiet-room-a', name: 'Quiet Study Pod A', capacity: 1, location: '1st Floor - East Wing' },
@@ -165,7 +166,7 @@ function SpaceBookingPage() {
   return (
     <div className="space-booking-container" data-testid="space-booking-page">
       <div className="booking-page-header">
-        <h1 className="page-title">Reserve a Library Space</h1>
+        <h1 className="page-title">Reserve a Study Space</h1>
         <p className="page-subtitle">
           Book quiet study pods, group collaboration rooms, or digital media suites with real-time conflict checking.
         </p>
@@ -173,15 +174,17 @@ function SpaceBookingPage() {
 
       {submittedBooking ? (
         <div className="booking-confirmation-card" role="status">
-          <div className="confirmation-icon" aria-hidden="true">🎉</div>
-          <h2 className="confirmation-title">Booking Confirmed!</h2>
+          <div className="state-icon-box is-success" aria-hidden="true">
+            <CheckCircleIcon size={26} />
+          </div>
+          <h2 className="confirmation-title">Reservation Confirmed</h2>
           <p className="confirmation-message">
-            Your space reservation has been confirmed in the library system. Please arrive on time and present your patron ID.
+            Your space reservation has been registered. Please arrive on time with your patron credentials.
           </p>
 
           <div className="booking-details-summary">
             <div className="summary-item">
-              <span className="summary-label">Reserved Space</span>
+              <span className="summary-label">Space</span>
               <span className="summary-value highlight">{submittedBooking.spaceName}</span>
             </div>
             <div className="summary-item">
@@ -189,7 +192,7 @@ function SpaceBookingPage() {
               <span className="summary-value">{submittedBooking.date}</span>
             </div>
             <div className="summary-item">
-              <span className="summary-label">Time Window</span>
+              <span className="summary-label">Window</span>
               <span className="summary-value">{submittedBooking.startTime} – {submittedBooking.endTime}</span>
             </div>
             <div className="summary-item">
@@ -197,7 +200,7 @@ function SpaceBookingPage() {
               <span className="summary-value">{submittedBooking.status}</span>
             </div>
             <div className="summary-item">
-              <span className="summary-label">Reservation ID</span>
+              <span className="summary-label">Reference</span>
               <span className="summary-value mono">{submittedBooking.id}</span>
             </div>
           </div>
@@ -207,7 +210,7 @@ function SpaceBookingPage() {
             className="btn-book-another"
             onClick={handleBookAnother}
           >
-            Reserve Another Space
+            Reserve another space
           </button>
         </div>
       ) : (
@@ -221,7 +224,7 @@ function SpaceBookingPage() {
           <form onSubmit={handleSubmit} className="space-booking-form" noValidate>
             <div className="form-group">
               <label htmlFor="space" className="form-label">
-                Select Study Space <span className="required">*</span>
+                Study space <span className="required">*</span>
               </label>
               <select
                 id="space"
@@ -233,7 +236,7 @@ function SpaceBookingPage() {
                 required
               >
                 <option value="">
-                  {loadingSpaces ? 'Loading spaces...' : '-- Choose a library space --'}
+                  {loadingSpaces ? 'Loading spaces...' : 'Select a study space'}
                 </option>
                 {spaces.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -263,7 +266,7 @@ function SpaceBookingPage() {
             <div className="form-row-2col">
               <div className="form-group">
                 <label htmlFor="startTime" className="form-label">
-                  Start Time <span className="required">*</span>
+                  Start time <span className="required">*</span>
                 </label>
                 <input
                   id="startTime"
@@ -278,7 +281,7 @@ function SpaceBookingPage() {
 
               <div className="form-group">
                 <label htmlFor="endTime" className="form-label">
-                  End Time <span className="required">*</span>
+                  End time <span className="required">*</span>
                 </label>
                 <input
                   id="endTime"
@@ -294,14 +297,14 @@ function SpaceBookingPage() {
 
             <div className="form-group">
               <label htmlFor="purpose" className="form-label">
-                Purpose / Notes (Optional)
+                Purpose or notes (optional)
               </label>
               <input
                 id="purpose"
                 type="text"
                 name="purpose"
                 className="form-input"
-                placeholder="e.g. Thesis research, group project review"
+                placeholder="e.g. Thesis research, study group session"
                 value={purpose}
                 onChange={(e) => setPurpose(e.target.value)}
               />
@@ -313,7 +316,7 @@ function SpaceBookingPage() {
                 className="btn-submit-booking"
                 disabled={submitting || loadingSpaces}
               >
-                {submitting ? 'Checking availability & booking...' : 'Confirm Reservation'}
+                {submitting ? 'Checking availability...' : 'Confirm reservation'}
               </button>
             </div>
           </form>
@@ -326,7 +329,9 @@ function SpaceBookingPage() {
           <div className="reading-list-items">
             {myBookings.map((booking) => (
               <div key={booking.id} className="reading-list-item-card">
-                <div className="item-cover-icon" aria-hidden="true">🏛️</div>
+                <div className="booking-icon-box" aria-hidden="true">
+                  <CalendarIcon size={20} />
+                </div>
                 <div className="item-info">
                   <h3 className="item-title">{booking.space?.name || booking.spaceId}</h3>
                   <p className="item-author">

@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import BookCard from './BookCard';
+import { AlertCircleIcon, BookOpenIcon } from './Icons';
 
 function BookGridSkeleton({ count = 8 }) {
   return (
@@ -41,7 +42,6 @@ function BookGrid({ genreId = '', search = '', sortBy = 'default' }) {
         params.append('search', search.trim());
       }
 
-      // Fetch ample books for smooth browsing
       params.append('limit', '100');
 
       const queryString = params.toString();
@@ -66,7 +66,6 @@ function BookGrid({ genreId = '', search = '', sortBy = 'default' }) {
     fetchBooks();
   }, [genreId, search]);
 
-  // Client-side sorting (stretch task)
   const sortedBooks = useMemo(() => {
     if (!books || books.length === 0) return [];
     const list = [...books];
@@ -87,7 +86,6 @@ function BookGrid({ genreId = '', search = '', sortBy = 'default' }) {
     }
   }, [books, sortBy]);
 
-  // Loading State - Render Skeleton UI (Stretch task)
   if (loading) {
     return (
       <div className="book-grid-wrapper">
@@ -99,40 +97,43 @@ function BookGrid({ genreId = '', search = '', sortBy = 'default' }) {
     );
   }
 
-  // Error State - Graceful error display with retry
   if (error) {
     return (
       <div className="state-container error-state" role="alert">
-        <div className="state-icon" aria-hidden="true">⚠️</div>
-        <h3 className="state-title">Unable to Load Books</h3>
+        <div className="state-icon-box is-danger" aria-hidden="true">
+          <AlertCircleIcon size={24} />
+        </div>
+        <h3 className="state-title">Unable to load catalog</h3>
         <p className="state-message">{error}</p>
         <button type="button" className="btn-retry" onClick={fetchBooks}>
-          Try Again
+          Try again
         </button>
       </div>
     );
   }
 
-  // Empty State - No books found
   if (sortedBooks.length === 0) {
     return (
       <div className="state-container empty-state">
-        <div className="state-icon" aria-hidden="true">📚</div>
-        <h3 className="state-title">No Books Found</h3>
+        <div className="state-icon-box" aria-hidden="true">
+          <BookOpenIcon size={24} />
+        </div>
+        <h3 className="state-title">No matching titles</h3>
         <p className="state-message">
           {search || genreId
-            ? 'We could not find any books matching your search or selected filter. Try adjusting your search query or selecting a different genre.'
-            : 'The library catalog is currently empty. Please check back later.'}
+            ? 'Try clearing your search query or switching to a different genre.'
+            : 'The library catalog is currently empty.'}
         </p>
       </div>
     );
   }
 
-  // Loaded State - Responsive Grid of BookCards
   return (
     <div className="book-grid-wrapper">
-      <div className="results-count">
-        Showing <strong>{sortedBooks.length}</strong> {sortedBooks.length === 1 ? 'book' : 'books'}
+      <div className="results-bar" aria-live="polite">
+        <span className="results-count">
+          Showing <strong>{sortedBooks.length}</strong> {sortedBooks.length === 1 ? 'volume' : 'volumes'}
+        </span>
       </div>
       <div className="book-grid" data-testid="book-grid">
         {sortedBooks.map((book) => (

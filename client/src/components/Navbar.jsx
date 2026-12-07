@@ -1,5 +1,6 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useReadingList } from '../context/ReadingListContext';
+import { BookOpenIcon, BookmarkIcon } from './Icons';
 
 function Navbar() {
   const { count } = useReadingList();
@@ -15,6 +16,14 @@ function Navbar() {
   }
 
   const isLibrarian = user?.role === 'LIBRARIAN';
+  const initials = user?.name
+    ? user.name
+        .split(' ')
+        .map((n) => n[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase()
+    : 'P';
 
   const handleLogout = () => {
     localStorage.removeItem('token');
@@ -26,59 +35,85 @@ function Navbar() {
   return (
     <header className="navbar">
       <div className="nav-container">
-        <Link to="/" className="brand-logo" aria-label="Library Home">
-          <span className="logo-icon" aria-hidden="true">📚</span>
+        <Link to="/" className="brand-logo" aria-label="Athenaeum Home">
+          <span className="brand-mark" aria-hidden="true">
+            <BookOpenIcon size={20} />
+          </span>
           <div className="brand-text">
             <span className="brand-title">Athenaeum</span>
-            <span className="brand-subtitle">Patron Catalog</span>
+            <span className="brand-subtitle">Public Catalog &amp; Commons</span>
           </div>
         </Link>
 
-        <nav className="nav-links">
-          <Link to="/" className="nav-link">
+        <nav className="nav-links" aria-label="Primary Navigation">
+          <NavLink to="/" end className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
             Catalog
-          </Link>
+          </NavLink>
 
-          <Link to="/space-booking" className="nav-link">
-            Reserve Space
-          </Link>
+          <NavLink
+            to="/space-booking"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            Study Spaces
+          </NavLink>
 
-          <Link
+          <NavLink
             to="/reading-list"
-            className="nav-link reading-list-link"
+            className={({ isActive }) => `nav-link reading-list-link ${isActive ? 'active' : ''}`}
             aria-label={`Reading list with ${count} books`}
           >
+            <BookmarkIcon size={15} filled={count > 0} />
             <span>Reading List</span>
             <span className="reading-list-badge" data-testid="reading-list-count">
               {count}
             </span>
-          </Link>
+          </NavLink>
 
           {isLibrarian && (
-            <Link to="/admin" className="nav-link nav-admin-badge">
+            <NavLink
+              to="/admin"
+              className={({ isActive }) => `nav-link nav-admin-link ${isActive ? 'active' : ''}`}
+            >
               Admin
-            </Link>
+            </NavLink>
           )}
 
           {token ? (
             <div className="user-nav-group">
-              {user?.name && <span className="nav-user-greeting">Hi, {user.name}</span>}
+              <div className="nav-user-pill">
+                {user?.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.name}
+                    className="nav-user-avatar"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <span className="nav-user-initials" aria-hidden="true">
+                    {initials}
+                  </span>
+                )}
+                <span className="nav-user-name">{user?.name || 'Patron'}</span>
+              </div>
               <button
                 type="button"
                 className="btn-nav-logout"
                 onClick={handleLogout}
                 aria-label="Log out"
               >
-                Logout
+                Sign out
               </button>
             </div>
           ) : (
             <div className="auth-nav-group">
-              <Link to="/login" className="nav-link btn-nav-login">
-                Sign In
-              </Link>
-              <Link to="/register" className="nav-link btn-nav-register">
-                Register
+              <NavLink
+                to="/login"
+                className={({ isActive }) => `nav-link btn-nav-login ${isActive ? 'active' : ''}`}
+              >
+                Sign in
+              </NavLink>
+              <Link to="/register" className="btn-nav-register">
+                Join library
               </Link>
             </div>
           )}

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
+import { ShieldIcon } from '../components/Icons';
 
 function AdminDashboardPage() {
-  const [activeTab, setActiveTab] = useState('requests'); // 'requests' | 'bookings'
+  const [activeTab, setActiveTab] = useState('requests');
   const [requests, setRequests] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -67,7 +68,7 @@ function AdminDashboardPage() {
       }
 
       const updated = await res.json();
-      setActionMessage(`Updated request to ${status}. Fine amount: $${updated.fineAmount ?? 0}`);
+      setActionMessage(`Updated request to ${status}. Assessed fine: $${(updated.fineAmount ?? 0).toFixed(2)}`);
       fetchData();
     } catch (err) {
       setError(err.message);
@@ -100,14 +101,23 @@ function AdminDashboardPage() {
   return (
     <div className="admin-dashboard-page" data-testid="admin-dashboard-page">
       <div className="admin-header">
-        <h1 className="page-title">Library Administration</h1>
-        <p className="page-subtitle">
-          Manage patron borrow requests, calculate overdue fines, and supervise facility bookings.
-        </p>
+        <div className="admin-title-row">
+          <span className="admin-shield-icon" aria-hidden="true">
+            <ShieldIcon size={20} />
+          </span>
+          <div>
+            <h1 className="page-title">Circulation &amp; Facility Desk</h1>
+            <p className="page-subtitle">
+              Approve borrow requests, record returns with automatic overdue fines, and manage room bookings.
+            </p>
+          </div>
+        </div>
 
-        <div className="admin-tabs">
+        <div className="admin-tabs" role="tablist">
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'requests'}
             className={`admin-tab-btn ${activeTab === 'requests' ? 'active' : ''}`}
             onClick={() => setActiveTab('requests')}
           >
@@ -115,6 +125,8 @@ function AdminDashboardPage() {
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'bookings'}
             className={`admin-tab-btn ${activeTab === 'bookings' ? 'active' : ''}`}
             onClick={() => setActiveTab('bookings')}
           >
@@ -124,7 +136,7 @@ function AdminDashboardPage() {
       </div>
 
       {actionMessage && (
-        <div className="borrow-success-banner" role="status">
+        <div className="borrow-success-banner" role="status" aria-live="polite">
           {actionMessage}
         </div>
       )}
@@ -136,13 +148,15 @@ function AdminDashboardPage() {
       )}
 
       {loading ? (
-        <div className="state-container">
-          <div className="state-icon">⏳</div>
-          <p>Loading records...</p>
+        <div className="admin-table-card">
+          <div className="skeleton-line skeleton-title skeleton-pulse" style={{ width: '35%', marginBottom: '1rem' }} />
+          <div className="skeleton-line skeleton-meta skeleton-pulse" style={{ width: '100%', height: '42px', marginBottom: '0.5rem' }} />
+          <div className="skeleton-line skeleton-meta skeleton-pulse" style={{ width: '100%', height: '42px', marginBottom: '0.5rem' }} />
+          <div className="skeleton-line skeleton-meta skeleton-pulse" style={{ width: '100%', height: '42px' }} />
         </div>
       ) : activeTab === 'requests' ? (
         <div className="admin-table-card">
-          <h2 className="admin-card-title">Borrow Requests & Overdue Tracking</h2>
+          <h2 className="admin-card-title">Borrow Requests &amp; Overdue Tracking</h2>
           {requests.length === 0 ? (
             <div className="no-reviews-box">No borrow requests found.</div>
           ) : (
@@ -151,7 +165,7 @@ function AdminDashboardPage() {
                 <thead>
                   <tr>
                     <th>Patron</th>
-                    <th>Book</th>
+                    <th>Volume</th>
                     <th>Status</th>
                     <th>Due Date</th>
                     <th>Return Date</th>
@@ -168,7 +182,7 @@ function AdminDashboardPage() {
                       </td>
                       <td>
                         {req.book?.title || req.bookId}
-                        <div className="text-subtle text-sm">ISBN: {req.book?.isbn}</div>
+                        <div className="text-subtle text-sm mono">ISBN {req.book?.isbn}</div>
                       </td>
                       <td>
                         <span className={`status-badge badge-${req.status?.toLowerCase()}`}>
@@ -221,7 +235,7 @@ function AdminDashboardPage() {
                               className="btn-table-action btn-return"
                               onClick={() => handleUpdateBorrowStatus(req.id, 'RETURNED')}
                             >
-                              Return Book
+                              Mark Returned
                             </button>
                           )}
                         </div>
@@ -235,7 +249,7 @@ function AdminDashboardPage() {
         </div>
       ) : (
         <div className="admin-table-card">
-          <h2 className="admin-card-title">Facility & Room Bookings</h2>
+          <h2 className="admin-card-title">Study Space Bookings</h2>
           {bookings.length === 0 ? (
             <div className="no-reviews-box">No space bookings recorded.</div>
           ) : (

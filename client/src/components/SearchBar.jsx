@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
+import { SearchIcon, CloseIcon } from './Icons';
 
-function SearchBar({ onSearch, placeholder = "Search books by title or author..." }) {
+function SearchBar({ onSearch, placeholder = 'Search by title or author...' }) {
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
@@ -23,7 +24,7 @@ function SearchBar({ onSearch, placeholder = "Search books by title or author...
     <div className="search-bar-container">
       <div className="search-input-wrapper">
         <span className="search-icon" aria-hidden="true">
-          🔍
+          <SearchIcon size={17} />
         </span>
         <input
           type="text"
@@ -41,7 +42,7 @@ function SearchBar({ onSearch, placeholder = "Search books by title or author...
             aria-label="Clear search text"
             title="Clear search"
           >
-            ×
+            <CloseIcon size={15} />
           </button>
         )}
       </div>
