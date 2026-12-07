@@ -57,6 +57,20 @@ function createInMemoryPrisma() {
     user: {
       findUnique: async ({ where }: any) =>
         users.find((u) => (where.email ? u.email === where.email : u.id === where.id)) || null,
+      findFirst: async ({ where }: any) => {
+        if (where?.OR) {
+          return (
+            users.find((u: any) =>
+              where.OR.some(
+                (cond: any) =>
+                  (cond.googleId && u.googleId === cond.googleId) ||
+                  (cond.email && u.email === cond.email),
+              ),
+            ) || null
+          );
+        }
+        return null;
+      },
       create: async ({ data }: any) => {
         const created = {
           id: `user-${users.length + 1}`,
@@ -66,6 +80,11 @@ function createInMemoryPrisma() {
         };
         users.push(created);
         return created;
+      },
+      update: async ({ where, data }: any) => {
+        const idx = users.findIndex((u) => u.id === where.id);
+        users[idx] = { ...users[idx], ...data };
+        return users[idx];
       },
     },
     book: {
@@ -261,6 +280,13 @@ describe('Library Management System API (e2e)', () => {
           password: 'wrongpassword',
         })
         .expect(401);
+    });
+
+    it('POST /auth/google rejects missing credential with 400 Bad Request', async () => {
+      await request(app.getHttpServer())
+        .post('/auth/google')
+        .send({})
+        .expect(400);
     });
   });
 
