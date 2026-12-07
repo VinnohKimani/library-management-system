@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useReadingList } from '../context/ReadingListContext';
+import GoogleSignInButton from '../components/GoogleSignInButton';
+import { BookOpenIcon } from '../components/Icons';
 
 function RegisterPage() {
   const [name, setName] = useState('');
@@ -9,6 +12,35 @@ function RegisterPage() {
   const [error, setError] = useState(null);
 
   const navigate = useNavigate();
+  const { readingList, mergeList } = useReadingList();
+
+  const completeAuthSession = (data) => {
+    const token = data.access_token || data.token;
+    if (token) {
+      localStorage.setItem('token', token);
+      localStorage.setItem('access_token', token);
+    }
+
+    if (data.user) {
+      localStorage.setItem('user', JSON.stringify(data.user));
+      try {
+        const userAccountKey = `user_${data.user.id}_readingList`;
+        const savedAccountList = JSON.parse(localStorage.getItem(userAccountKey) || '[]');
+        const combined = [...readingList];
+        savedAccountList.forEach((accItem) => {
+          if (!combined.some((item) => item.id === accItem.id)) {
+            combined.push(accItem);
+          }
+        });
+        mergeList(savedAccountList);
+        localStorage.setItem(userAccountKey, JSON.stringify(combined));
+      } catch (e) {
+        // ignore
+      }
+    }
+
+    navigate('/', { replace: true });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -39,19 +71,7 @@ function RegisterPage() {
         throw new Error(data.message || 'Registration failed. Please try again.');
       }
 
-      // Store returned JWT in localStorage (both 'token' and 'access_token' for compatibility)
-      const token = data.access_token || data.token;
-      if (token) {
-        localStorage.setItem('token', token);
-        localStorage.setItem('access_token', token);
-      }
-
-      if (data.user) {
-        localStorage.setItem('user', JSON.stringify(data.user));
-      }
-
-      // Navigate home
-      navigate('/', { replace: true });
+      completeAuthSession(data);
     } catch (err) {
       console.error('Registration error:', err);
       setError(err.message || 'An unexpected error occurred during registration.');
@@ -64,9 +84,11 @@ function RegisterPage() {
     <div className="auth-page-container">
       <div className="auth-card">
         <div className="auth-header">
-          <span className="auth-icon" aria-hidden="true">📖</span>
-          <h1 className="auth-title">Create Library Account</h1>
-          <p className="auth-subtitle">Join as a patron to reserve study spaces and request books</p>
+          <div className="auth-mark" aria-hidden="true">
+            <BookOpenIcon size={22} />
+          </div>
+          <h1 className="auth-title">Create Patron Account</h1>
+          <p className="auth-subtitle">Join to borrow volumes, write reviews, and reserve study rooms</p>
         </div>
 
         {error && (
@@ -75,10 +97,20 @@ function RegisterPage() {
           </div>
         )}
 
+        <GoogleSignInButton
+          onSuccess={completeAuthSession}
+          onError={(msg) => setError(msg)}
+          label="Sign up with Google"
+        />
+
+        <div className="auth-divider" role="separator">
+          <span>or register with email</span>
+        </div>
+
         <form onSubmit={handleSubmit} className="auth-form" noValidate>
           <div className="form-group">
             <label htmlFor="register-name" className="form-label">
-              Full Name
+              Full name
             </label>
             <input
               id="register-name"
@@ -95,14 +127,14 @@ function RegisterPage() {
 
           <div className="form-group">
             <label htmlFor="register-email" className="form-label">
-              Email Address
+              Email address
             </label>
             <input
               id="register-email"
               type="email"
               name="email"
               className="form-input"
-              placeholder="patron@library.org"
+              placeholder="jane@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -119,7 +151,7 @@ function RegisterPage() {
               type="password"
               name="password"
               className="form-input"
-              placeholder="••••••••"
+              placeholder="Create a password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
@@ -133,15 +165,15 @@ function RegisterPage() {
             className="btn-auth-submit"
             disabled={loading}
           >
-            {loading ? 'Creating Account...' : 'Register'}
+            {loading ? 'Creating account...' : 'Create account'}
           </button>
         </form>
 
         <div className="auth-footer">
           <p>
-            Already have an account?{' '}
+            Already have a patron account?{' '}
             <Link to="/login" className="auth-link">
-              Sign in here
+              Sign in
             </Link>
           </p>
         </div>

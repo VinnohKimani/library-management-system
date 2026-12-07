@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useReadingList } from '../context/ReadingListContext';
+import BookCover from '../components/BookCover';
+import { BookOpenIcon, TrashIcon } from '../components/Icons';
 
 function ReadingListPage() {
   const { readingList, removeBook, clearList, count } = useReadingList();
   const [borrowSubmittedCount, setBorrowSubmittedCount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [borrowError, setBorrowError] = useState(null);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const token = localStorage.getItem('token') || localStorage.getItem('access_token');
 
@@ -63,29 +66,52 @@ function ReadingListPage() {
     <div className="reading-list-page" data-testid="reading-list-page">
       <div className="reading-list-header">
         <div>
-          <h1 className="page-title">My Reading List</h1>
+          <h1 className="page-title">Reading List</h1>
           <p className="page-subtitle">
-            Keep track of titles you plan to borrow and review branch availability.
+            Review saved volumes and submit a single checkout request when ready.
           </p>
         </div>
 
         {count > 0 && (
           <div className="reading-list-actions">
-            <button
-              type="button"
-              className="btn-clear-reading-list"
-              onClick={clearList}
-            >
-              Clear Reading List
-            </button>
+            {!confirmClear ? (
+              <button
+                type="button"
+                className="btn-clear-reading-list"
+                onClick={() => setConfirmClear(true)}
+              >
+                Clear list
+              </button>
+            ) : (
+              <div className="inline-confirm-group">
+                <span className="confirm-prompt-text">Remove all {count} books?</span>
+                <button
+                  type="button"
+                  className="btn-confirm-danger"
+                  onClick={() => {
+                    clearList();
+                    setConfirmClear(false);
+                  }}
+                >
+                  Confirm
+                </button>
+                <button
+                  type="button"
+                  className="btn-confirm-cancel"
+                  onClick={() => setConfirmClear(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
 
       {borrowSubmittedCount > 0 && (
-        <div className="borrow-success-banner" role="status">
-          <strong>Borrow Request Submitted!</strong> The library staff has received your request for{' '}
-          {borrowSubmittedCount} {borrowSubmittedCount === 1 ? 'book' : 'books'}. Please collect your items within 48 hours.
+        <div className="borrow-success-banner" role="status" aria-live="polite">
+          <strong>Borrow request submitted.</strong> Library staff received your request for{' '}
+          {borrowSubmittedCount} {borrowSubmittedCount === 1 ? 'volume' : 'volumes'}. Please collect your items within 48 hours.
         </div>
       )}
 
@@ -97,13 +123,15 @@ function ReadingListPage() {
 
       {readingList.length === 0 ? (
         <div className="state-container empty-state">
-          <div className="state-icon" aria-hidden="true">📖</div>
-          <h2 className="state-title">Your Reading List is Empty</h2>
+          <div className="state-icon-box" aria-hidden="true">
+            <BookOpenIcon size={24} />
+          </div>
+          <h2 className="state-title">Your reading list is empty</h2>
           <p className="state-message">
-            Browse our catalog and tap &quot;Add to Reading List&quot; on any book card to save books for later.
+            Browse the catalog and select Save to list on any volume you plan to borrow.
           </p>
           <Link to="/" className="btn-back-home">
-            Browse Catalog
+            Browse catalog
           </Link>
         </div>
       ) : (
@@ -111,19 +139,19 @@ function ReadingListPage() {
           <div className="reading-list-items">
             {readingList.map((book) => (
               <div key={book.id} className="reading-list-item-card">
-                <div className="item-cover-icon" aria-hidden="true">📚</div>
+                <BookCover book={book} size="thumb" />
                 <div className="item-info">
                   <h3 className="item-title">
                     <Link to={`/books/${book.id}`}>{book.title}</Link>
                   </h3>
-                  <p className="item-author">by {book.author}</p>
+                  <p className="item-author">{book.author}</p>
                   <div className="item-meta">
-                    <span className="item-isbn">ISBN: {book.isbn}</span>
+                    <span className="item-isbn">ISBN {book.isbn}</span>
                     {book.genre?.name && (
                       <span className="item-genre">{book.genre.name}</span>
                     )}
                     <span className={`status-badge ${(book.availableCopies ?? 0) > 0 ? 'badge-available' : 'badge-unavailable'}`}>
-                      {(book.availableCopies ?? 0) > 0 ? `${book.availableCopies} in stock` : 'Waitlist'}
+                      {(book.availableCopies ?? 0) > 0 ? `${book.availableCopies} available` : 'Waitlist'}
                     </span>
                   </div>
                 </div>
@@ -138,7 +166,8 @@ function ReadingListPage() {
                     onClick={() => removeBook(book.id)}
                     aria-label={`Remove ${book.title} from reading list`}
                   >
-                    Remove
+                    <TrashIcon size={14} />
+                    <span>Remove</span>
                   </button>
                 </div>
               </div>
@@ -146,9 +175,9 @@ function ReadingListPage() {
           </div>
 
           <div className="reading-list-summary-card">
-            <h2 className="summary-title">Summary ({count} {count === 1 ? 'Book' : 'Books'})</h2>
+            <h2 className="summary-title">Checkout Summary ({count})</h2>
             <p className="summary-description">
-              Ready to check out these materials?
+              Standard lending period is 14 days from checkout.
             </p>
 
             {token ? (
@@ -158,13 +187,13 @@ function ReadingListPage() {
                 onClick={handleRequestBorrow}
                 disabled={submitting}
               >
-                {submitting ? 'Submitting Request...' : 'Submit Borrow Request'}
+                {submitting ? 'Submitting request...' : 'Submit borrow request'}
               </button>
             ) : (
               <div className="login-to-borrow-prompt">
-                <p>Sign in to submit your borrowing request.</p>
+                <p>Sign in with your patron account to submit your borrow request.</p>
                 <Link to="/login" className="btn-login-prompt">
-                  Sign In to Request
+                  Sign in to request
                 </Link>
               </div>
             )}

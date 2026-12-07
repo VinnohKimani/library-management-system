@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useReadingList } from '../context/ReadingListContext';
+import BookCover from '../components/BookCover';
+import { AlertCircleIcon, ArrowLeftIcon, BookmarkIcon, StarIcon, TrashIcon } from '../components/Icons';
 
 function BookDetailSkeleton() {
   return (
@@ -20,13 +22,28 @@ function BookDetailSkeleton() {
   );
 }
 
+function StarRatingRow({ value, size = 14 }) {
+  const rounded = Math.round(Number(value) || 0);
+  return (
+    <span className="star-row-inline" aria-hidden="true">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <StarIcon
+          key={n}
+          size={size}
+          filled={n <= rounded}
+          className={n <= rounded ? 'star-filled' : 'star-empty'}
+        />
+      ))}
+    </span>
+  );
+}
+
 function BookDetail() {
   const { id } = useParams();
   const [book, setBook] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Review form state
   const [rating, setRating] = useState(5);
   const [hoverRating, setHoverRating] = useState(0);
   const [comment, setComment] = useState('');
@@ -111,7 +128,7 @@ function BookDetail() {
       }));
       setComment('');
       setRating(5);
-      setReviewSuccess('Thank you! Your review has been published.');
+      setReviewSuccess('Your review has been published.');
     } catch (err) {
       setReviewError(err.message || 'Failed to submit review.');
     } finally {
@@ -147,7 +164,6 @@ function BookDetail() {
     }
   };
 
-  // Loading state with Skeleton UI
   if (loading) {
     return (
       <div className="book-detail-page">
@@ -159,20 +175,22 @@ function BookDetail() {
     );
   }
 
-  // Error state
   if (error || !book) {
     return (
       <div className="book-detail-page">
         <div className="state-container error-state" role="alert">
-          <div className="state-icon" aria-hidden="true">⚠️</div>
-          <h2 className="state-title">Book Not Found</h2>
+          <div className="state-icon-box is-danger" aria-hidden="true">
+            <AlertCircleIcon size={24} />
+          </div>
+          <h2 className="state-title">Volume not found</h2>
           <p className="state-message">{error || 'Unable to retrieve this book record.'}</p>
           <div className="detail-error-actions">
             <button type="button" className="btn-retry" onClick={fetchBook}>
               Retry
             </button>
             <Link to="/" className="btn-back-home">
-              ← Back to Catalog
+              <ArrowLeftIcon size={15} />
+              <span>Back to catalog</span>
             </Link>
           </div>
         </div>
@@ -199,7 +217,7 @@ function BookDetail() {
         month: 'long',
         day: 'numeric',
       })
-    : 'Not specified';
+    : 'Not recorded';
 
   const handleToggleReadingList = () => {
     if (inList) {
@@ -213,16 +231,15 @@ function BookDetail() {
     <div className="book-detail-page" data-testid="book-detail-page">
       <div className="detail-navigation">
         <Link to="/" className="btn-back-link">
-          ← Back to Catalog
+          <ArrowLeftIcon size={15} />
+          <span>Back to catalog</span>
         </Link>
       </div>
 
       <article className="book-detail-card">
         <div className="detail-header-section">
           <div className="detail-cover-container">
-            <div className="detail-cover-large">
-              <span className="cover-icon-large" aria-hidden="true">📚</span>
-            </div>
+            <BookCover book={book} size="detail" />
           </div>
 
           <div className="detail-main-info">
@@ -230,24 +247,25 @@ function BookDetail() {
               <span
                 className={`status-badge ${isAvailable ? 'badge-available' : 'badge-unavailable'}`}
               >
-                {isAvailable ? `${book.availableCopies} Copies Available` : 'Currently Unavailable'}
+                {isAvailable ? `${book.availableCopies} copies available` : 'Currently checked out'}
               </span>
               {book.genre?.name && (
-                <span className="genre-badge">{book.genre.name}</span>
+                <span className="genre-tag">{book.genre.name}</span>
               )}
               {averageRating && (
                 <span className="rating-summary-pill" aria-label={`Average rating ${averageRating} out of 5`}>
-                  ★ {averageRating} ({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})
+                  <StarIcon size={13} filled />
+                  <span>{averageRating} ({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})</span>
                 </span>
               )}
             </div>
 
             <h1 className="detail-title">{book.title}</h1>
-            <p className="detail-author">Written by <strong>{book.author}</strong></p>
+            <p className="detail-author">by <strong>{book.author}</strong></p>
 
             {book.genre?.description && (
               <p className="detail-genre-description">
-                <em>{book.genre.description}</em>
+                {book.genre.description}
               </p>
             )}
 
@@ -258,26 +276,19 @@ function BookDetail() {
               </div>
 
               <div className="spec-card">
-                <span className="spec-label">Available Copies</span>
-                <span className="spec-value highlight">{book.availableCopies}</span>
+                <span className="spec-label">Available</span>
+                <span className="spec-value highlight">{book.availableCopies} copies</span>
               </div>
 
               <div className="spec-card">
-                <span className="spec-label">Total Inventory</span>
+                <span className="spec-label">Total Holdings</span>
                 <span className="spec-value">{book.totalCopies} copies</span>
               </div>
 
               <div className="spec-card">
-                <span className="spec-label">Published Date</span>
+                <span className="spec-label">Published</span>
                 <span className="spec-value">{publishedDate}</span>
               </div>
-
-              {book.id && (
-                <div className="spec-card">
-                  <span className="spec-label">Catalog ID</span>
-                  <span className="spec-value mono text-sm">{book.id}</span>
-                </div>
-              )}
             </div>
 
             <div className="detail-actions-bar">
@@ -285,32 +296,30 @@ function BookDetail() {
                 type="button"
                 className={`btn-detail-reading-list ${inList ? 'btn-in-list' : ''}`}
                 onClick={handleToggleReadingList}
+                aria-pressed={inList}
               >
-                {inList ? '✓ Saved in Reading List' : '+ Add to Reading List'}
+                <BookmarkIcon size={16} filled={inList} />
+                <span>{inList ? 'Saved in reading list' : 'Save to reading list'}</span>
               </button>
             </div>
           </div>
         </div>
 
-        {/* Reviews & Star Ratings Section */}
         <section className="detail-reviews-section" aria-label="Book Reviews">
           <div className="reviews-section-header">
             <h2 className="reviews-section-title">
-              Patron Reviews {reviewCount > 0 ? `(${reviewCount})` : ''}
+              Reader Reviews {reviewCount > 0 ? `(${reviewCount})` : ''}
             </h2>
             {averageRating && (
               <div className="reviews-average-display">
-                <span className="review-rating-stars" aria-hidden="true">
-                  {'★'.repeat(Math.round(Number(averageRating)))}
-                  {'☆'.repeat(Math.max(0, 5 - Math.round(Number(averageRating))))}
-                </span>
+                <StarRatingRow value={averageRating} size={16} />
                 <strong>{averageRating} / 5.0</strong>
               </div>
             )}
           </div>
 
           {reviewSuccess && (
-            <div className="borrow-success-banner" role="status">
+            <div className="borrow-success-banner" role="status" aria-live="polite">
               {reviewSuccess}
             </div>
           )}
@@ -321,13 +330,12 @@ function BookDetail() {
             </div>
           )}
 
-          {/* Review Composer */}
           {token ? (
             !userHasReviewed ? (
               <form className="review-form" onSubmit={handleReviewSubmit}>
-                <h3 className="review-form-title">Write a Review</h3>
+                <h3 className="review-form-title">Leave a review</h3>
                 <div className="star-picker-group" role="radiogroup" aria-label="Star rating">
-                  <span className="form-label">Your Rating:</span>
+                  <span className="form-label">Rating</span>
                   <div className="star-buttons">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
@@ -341,7 +349,7 @@ function BookDetail() {
                         aria-checked={rating === star}
                         role="radio"
                       >
-                        ★
+                        <StarIcon size={20} filled={star <= (hoverRating || rating)} />
                       </button>
                     ))}
                     <span className="star-value-label">{rating} / 5</span>
@@ -350,14 +358,14 @@ function BookDetail() {
 
                 <div className="form-group">
                   <label htmlFor="review-comment" className="form-label">
-                    Your Review (Optional)
+                    Review (optional)
                   </label>
                   <textarea
                     id="review-comment"
                     className="form-input review-textarea"
                     rows={3}
                     maxLength={1000}
-                    placeholder="Share your thoughts about this book with other patrons..."
+                    placeholder="Share notes on readability, pacing, or usefulness for fellow readers..."
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
                   />
@@ -368,22 +376,22 @@ function BookDetail() {
                   className="btn-submit-review"
                   disabled={submittingReview}
                 >
-                  {submittingReview ? 'Publishing Review...' : 'Submit Review'}
+                  {submittingReview ? 'Publishing...' : 'Publish review'}
                 </button>
               </form>
             ) : (
               <p className="already-reviewed-note">
-                You have already reviewed this title. You can remove your review below if you wish to post a new one.
+                You have already reviewed this volume. Remove your existing review below if you wish to post an updated one.
               </p>
             )
           ) : (
             <div className="review-signin-prompt">
               <p>
-                Have you read this book?{' '}
+                Read this volume?{' '}
                 <Link to="/login" className="auth-link">
                   Sign in
                 </Link>{' '}
-                to leave a rating and review.
+                to rate and review it.
               </p>
             </div>
           )}
@@ -402,7 +410,7 @@ function BookDetail() {
                   <div key={review.id} className="review-item">
                     <div className="review-header">
                       <div className="review-rating" aria-label={`Rating: ${review.rating} out of 5 stars`}>
-                        {'★'.repeat(review.rating || 5)}{'☆'.repeat(Math.max(0, 5 - (review.rating || 5)))}
+                        <StarRatingRow value={review.rating || 5} size={15} />
                       </div>
                       <div className="review-header-right">
                         {review.createdAt && (
@@ -417,7 +425,8 @@ function BookDetail() {
                             onClick={() => handleDeleteReview(review.id)}
                             aria-label="Delete review"
                           >
-                            Delete
+                            <TrashIcon size={13} />
+                            <span>Remove</span>
                           </button>
                         )}
                       </div>
@@ -426,7 +435,7 @@ function BookDetail() {
                       <p className="review-comment">&ldquo;{review.comment}&rdquo;</p>
                     )}
                     {review.user?.name && (
-                      <span className="review-author">— {review.user.name}</span>
+                      <span className="review-author">{review.user.name}</span>
                     )}
                   </div>
                 );
@@ -434,7 +443,7 @@ function BookDetail() {
             </div>
           ) : (
             <div className="no-reviews-box">
-              <p>No patron reviews yet for this title. Be the first to share a rating!</p>
+              <p>No reviews yet for this volume. Be the first to contribute.</p>
             </div>
           )}
         </section>

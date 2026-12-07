@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useReadingList } from '../context/ReadingListContext';
+import GoogleSignInButton from '../components/GoogleSignInButton';
+import { BookOpenIcon } from '../components/Icons';
 
 function LoginPage() {
   const [email, setEmail] = useState('');
@@ -11,6 +13,38 @@ function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { readingList, mergeList } = useReadingList();
+
+  const completeAuthSession = (data) => {
+    const token = data.access_token || data.token;
+    if (token) {
+      localStorage.setItem('token', token);
+      localStorage.setItem('access_token', token);
+    }
+
+    if (data.user) {
+      localStorage.setItem('user', JSON.stringify(data.user));
+
+      try {
+        const userAccountKey = `user_${data.user.id}_readingList`;
+        const savedAccountList = JSON.parse(localStorage.getItem(userAccountKey) || '[]');
+
+        const combined = [...readingList];
+        savedAccountList.forEach((accItem) => {
+          if (!combined.some((item) => item.id === accItem.id)) {
+            combined.push(accItem);
+          }
+        });
+
+        mergeList(savedAccountList);
+        localStorage.setItem(userAccountKey, JSON.stringify(combined));
+      } catch (mergeErr) {
+        console.warn('Could not merge reading list on login:', mergeErr);
+      }
+    }
+
+    const destination = location.state?.from?.pathname || '/';
+    navigate(destination, { replace: true });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -35,40 +69,7 @@ function LoginPage() {
         throw new Error(data.message || 'Login failed. Please check your credentials.');
       }
 
-      // Store the returned JWT in localStorage (both 'token' and 'access_token' for compatibility)
-      const token = data.access_token || data.token;
-      if (token) {
-        localStorage.setItem('token', token);
-        localStorage.setItem('access_token', token);
-      }
-
-      if (data.user) {
-        localStorage.setItem('user', JSON.stringify(data.user));
-
-        // Stretch Task: Merge a guest's localStorage reading list into their account on login
-        try {
-          const userAccountKey = `user_${data.user.id}_readingList`;
-          const savedAccountList = JSON.parse(localStorage.getItem(userAccountKey) || '[]');
-
-          // Merge account items with guest items currently in readingList
-          const combined = [...readingList];
-          savedAccountList.forEach((accItem) => {
-            if (!combined.some((item) => item.id === accItem.id)) {
-              combined.push(accItem);
-            }
-          });
-
-          // Update context and persist to user account storage
-          mergeList(savedAccountList);
-          localStorage.setItem(userAccountKey, JSON.stringify(combined));
-        } catch (mergeErr) {
-          console.warn('Could not merge reading list on login:', mergeErr);
-        }
-      }
-
-      // Redirect to the protected destination or home
-      const destination = location.state?.from?.pathname || '/';
-      navigate(destination, { replace: true });
+      completeAuthSession(data);
     } catch (err) {
       console.error('Login error:', err);
       setError(err.message || 'An unexpected error occurred during login.');
@@ -81,9 +82,11 @@ function LoginPage() {
     <div className="auth-page-container">
       <div className="auth-card">
         <div className="auth-header">
-          <span className="auth-icon" aria-hidden="true">🔐</span>
-          <h1 className="auth-title">Welcome Back</h1>
-          <p className="auth-subtitle">Sign in to your library account to manage bookings and requests</p>
+          <div className="auth-mark" aria-hidden="true">
+            <BookOpenIcon size={22} />
+          </div>
+          <h1 className="auth-title">Sign in to Athenaeum</h1>
+          <p className="auth-subtitle">Access your reading list, borrow requests, and study spaces</p>
         </div>
 
         {error && (
@@ -92,17 +95,27 @@ function LoginPage() {
           </div>
         )}
 
+        <GoogleSignInButton
+          onSuccess={completeAuthSession}
+          onError={(msg) => setError(msg)}
+          label="Continue with Google"
+        />
+
+        <div className="auth-divider" role="separator">
+          <span>or sign in with email</span>
+        </div>
+
         <form onSubmit={handleSubmit} className="auth-form" noValidate>
           <div className="form-group">
             <label htmlFor="login-email" className="form-label">
-              Email Address
+              Email address
             </label>
             <input
               id="login-email"
               type="email"
               name="email"
               className="form-input"
-              placeholder="patron@library.org"
+              placeholder="patron@plp.dev"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -119,7 +132,7 @@ function LoginPage() {
               type="password"
               name="password"
               className="form-input"
-              placeholder="••••••••"
+              placeholder="Enter your password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
@@ -132,15 +145,15 @@ function LoginPage() {
             className="btn-auth-submit"
             disabled={loading}
           >
-            {loading ? 'Signing in...' : 'Sign In'}
+            {loading ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
 
         <div className="auth-footer">
           <p>
-            Don't have an account yet?{' '}
+            New to the library?{' '}
             <Link to="/register" className="auth-link">
-              Create an account
+              Create a patron account
             </Link>
           </p>
         </div>
