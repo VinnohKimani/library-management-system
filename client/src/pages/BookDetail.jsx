@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useReadingList } from '../context/ReadingListContext';
+import { useToast } from '../context/ToastContext';
 import BookCover from '../components/BookCover';
+import ConfirmModal from '../components/ConfirmModal';
 import { AlertCircleIcon, ArrowLeftIcon, BookmarkIcon, StarIcon, TrashIcon } from '../components/Icons';
 
 function BookDetailSkeleton() {
@@ -49,9 +51,10 @@ function BookDetail() {
   const [comment, setComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewError, setReviewError] = useState(null);
-  const [reviewSuccess, setReviewSuccess] = useState(null);
+  const [reviewToDelete, setReviewToDelete] = useState(null);
 
   const { isInReadingList, addBook, removeBook } = useReadingList();
+  const toast = useToast();
 
   const rawApiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
   const baseUrl = rawApiUrl.replace(/\/+$/, '');
@@ -101,7 +104,6 @@ function BookDetail() {
 
     setSubmittingReview(true);
     setReviewError(null);
-    setReviewSuccess(null);
 
     try {
       const response = await fetch(`${baseUrl}/books/${book.id}/reviews`, {
@@ -128,21 +130,24 @@ function BookDetail() {
       }));
       setComment('');
       setRating(5);
-      setReviewSuccess('Your review has been published.');
+      toast.success('Your review has been published.');
     } catch (err) {
-      setReviewError(err.message || 'Failed to submit review.');
+      const msg = err.message || 'Failed to submit review.';
+      setReviewError(msg);
+      toast.error(msg);
     } finally {
       setSubmittingReview(false);
     }
   };
 
-  const handleDeleteReview = async (reviewId) => {
-    if (!token) return;
+  const confirmDeleteReview = async () => {
+    if (!token || !reviewToDelete) return;
+    const targetId = reviewToDelete;
+    setReviewToDelete(null);
     setReviewError(null);
-    setReviewSuccess(null);
 
     try {
-      const response = await fetch(`${baseUrl}/reviews/${reviewId}`, {
+      const response = await fetch(`${baseUrl}/reviews/${targetId}`, {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -156,11 +161,13 @@ function BookDetail() {
 
       setBook((prev) => ({
         ...prev,
-        reviews: (prev.reviews || []).filter((r) => r.id !== reviewId),
+        reviews: (prev.reviews || []).filter((r) => r.id !== targetId),
       }));
-      setReviewSuccess('Review removed.');
+      toast.info('Review deleted.');
     } catch (err) {
-      setReviewError(err.message || 'Failed to delete review.');
+      const msg = err.message || 'Failed to delete review.';
+      setReviewError(msg);
+      toast.error(msg);
     }
   };
 
@@ -222,13 +229,25 @@ function BookDetail() {
   const handleToggleReadingList = () => {
     if (inList) {
       removeBook(book.id);
+      toast.info(`Removed "${book.title}" from your reading list.`);
     } else {
       addBook(book);
+      toast.success(`Saved "${book.title}" to your reading list.`);
     }
   };
 
   return (
     <div className="book-detail-page" data-testid="book-detail-page">
+      <ConfirmModal
+        isOpen={Boolean(reviewToDelete)}
+        title="Delete review?"
+        message="This will permanently remove this review from the volume page."
+        confirmLabel="Delete review"
+        variant="danger"
+        onConfirm={confirmDeleteReview}
+        onCancel={() => setReviewToDelete(null)}
+      />
+
       <div className="detail-navigation">
         <Link to="/" className="btn-back-link">
           <ArrowLeftIcon size={15} />
@@ -317,12 +336,6 @@ function BookDetail() {
               </div>
             )}
           </div>
-
-          {reviewSuccess && (
-            <div className="borrow-success-banner" role="status" aria-live="polite">
-              {reviewSuccess}
-            </div>
-          )}
 
           {reviewError && (
             <div className="auth-error-banner" role="alert">
@@ -422,7 +435,7 @@ function BookDetail() {
                           <button
                             type="button"
                             className="btn-delete-review"
-                            onClick={() => handleDeleteReview(review.id)}
+                            onClick={() => setReviewToDelete(review.id)}
                             aria-label="Delete review"
                           >
                             <TrashIcon size={13} />

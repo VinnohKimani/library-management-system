@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useReadingList } from '../context/ReadingListContext';
+import { useToast } from '../context/ToastContext';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 import { BookOpenIcon } from '../components/Icons';
 
@@ -12,7 +13,8 @@ function RegisterPage() {
   const [error, setError] = useState(null);
 
   const navigate = useNavigate();
-  const { readingList, mergeList } = useReadingList();
+  const { syncForUser } = useReadingList();
+  const toast = useToast();
 
   const completeAuthSession = (data) => {
     const token = data.access_token || data.token;
@@ -23,20 +25,8 @@ function RegisterPage() {
 
     if (data.user) {
       localStorage.setItem('user', JSON.stringify(data.user));
-      try {
-        const userAccountKey = `user_${data.user.id}_readingList`;
-        const savedAccountList = JSON.parse(localStorage.getItem(userAccountKey) || '[]');
-        const combined = [...readingList];
-        savedAccountList.forEach((accItem) => {
-          if (!combined.some((item) => item.id === accItem.id)) {
-            combined.push(accItem);
-          }
-        });
-        mergeList(savedAccountList);
-        localStorage.setItem(userAccountKey, JSON.stringify(combined));
-      } catch (e) {
-        // ignore
-      }
+      syncForUser(data.user);
+      toast.success(`Welcome to Athenaeum, ${data.user.name || 'Patron'}.`);
     }
 
     navigate('/', { replace: true });
@@ -48,7 +38,9 @@ function RegisterPage() {
     setError(null);
 
     if (password.length < 6) {
-      setError('Password must be at least 6 characters long.');
+      const msg = 'Password must be at least 6 characters long.';
+      setError(msg);
+      toast.error(msg);
       setLoading(false);
       return;
     }
@@ -74,7 +66,9 @@ function RegisterPage() {
       completeAuthSession(data);
     } catch (err) {
       console.error('Registration error:', err);
-      setError(err.message || 'An unexpected error occurred during registration.');
+      const msg = err.message || 'An unexpected error occurred during registration.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -99,7 +93,10 @@ function RegisterPage() {
 
         <GoogleSignInButton
           onSuccess={completeAuthSession}
-          onError={(msg) => setError(msg)}
+          onError={(msg) => {
+            setError(msg);
+            toast.error(msg);
+          }}
           label="Sign up with Google"
         />
 

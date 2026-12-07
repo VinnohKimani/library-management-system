@@ -1,13 +1,16 @@
 import { useState, useEffect } from 'react';
+import { useToast } from '../context/ToastContext';
+import ConfirmModal from '../components/ConfirmModal';
 import { ShieldIcon } from '../components/Icons';
 
 function AdminDashboardPage() {
+  const toast = useToast();
   const [activeTab, setActiveTab] = useState('requests');
   const [requests, setRequests] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [actionMessage, setActionMessage] = useState(null);
+  const [pendingAction, setPendingAction] = useState(null);
 
   const token = localStorage.getItem('token') || localStorage.getItem('access_token');
   const rawApiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
@@ -51,8 +54,7 @@ function AdminDashboardPage() {
     fetchData();
   }, [activeTab]);
 
-  const handleUpdateBorrowStatus = async (id, status) => {
-    setActionMessage(null);
+  const executeBorrowStatusUpdate = async (id, status) => {
     try {
       const res = await fetch(`${baseUrl}/borrow-requests/${id}`, {
         method: 'PATCH',
@@ -68,15 +70,19 @@ function AdminDashboardPage() {
       }
 
       const updated = await res.json();
-      setActionMessage(`Updated request to ${status}. Assessed fine: $${(updated.fineAmount ?? 0).toFixed(2)}`);
+      toast.success(
+        status === 'RETURNED'
+          ? `Book marked returned. Assessed fine: $${(updated.fineAmount ?? 0).toFixed(2)}`
+          : `Borrow request updated to ${status}.`,
+      );
       fetchData();
     } catch (err) {
       setError(err.message);
+      toast.error(err.message);
     }
   };
 
-  const handleUpdateBookingStatus = async (id, status) => {
-    setActionMessage(null);
+  const executeBookingStatusUpdate = async (id, status) => {
     try {
       const res = await fetch(`${baseUrl}/bookings/${id}`, {
         method: 'PATCH',
@@ -91,15 +97,38 @@ function AdminDashboardPage() {
         throw new Error('Failed to update booking status');
       }
 
-      setActionMessage(`Updated booking to ${status}`);
+      toast.success(`Space booking marked ${status}.`);
       fetchData();
     } catch (err) {
       setError(err.message);
+      toast.error(err.message);
+    }
+  };
+
+  const handleConfirmPending = async () => {
+    if (!pendingAction) return;
+    const action = pendingAction;
+    setPendingAction(null);
+
+    if (action.kind === 'reject-borrow') {
+      await executeBorrowStatusUpdate(action.id, 'REJECTED');
+    } else if (action.kind === 'cancel-booking') {
+      await executeBookingStatusUpdate(action.id, 'CANCELLED');
     }
   };
 
   return (
     <div className="admin-dashboard-page" data-testid="admin-dashboard-page">
+      <ConfirmModal
+        isOpen={Boolean(pendingAction)}
+        title={pendingAction?.title || 'Confirm action'}
+        message={pendingAction?.message || ''}
+        confirmLabel={pendingAction?.confirmLabel || 'Confirm'}
+        variant="danger"
+        onConfirm={handleConfirmPending}
+        onCancel={() => setPendingAction(null)}
+      />
+
       <div className="admin-header">
         <div className="admin-title-row">
           <span className="admin-shield-icon" aria-hidden="true">
@@ -134,12 +163,6 @@ function AdminDashboardPage() {
           </button>
         </div>
       </div>
-
-      {actionMessage && (
-        <div className="borrow-success-banner" role="status" aria-live="polite">
-          {actionMessage}
-        </div>
-      )}
 
       {error && (
         <div className="auth-error-banner" role="alert">
@@ -207,14 +230,22 @@ function AdminDashboardPage() {
                               <button
                                 type="button"
                                 className="btn-table-action btn-approve"
-                                onClick={() => handleUpdateBorrowStatus(req.id, 'APPROVED')}
+                                onClick={() => executeBorrowStatusUpdate(req.id, 'APPROVED')}
                               >
                                 Approve
                               </button>
                               <button
                                 type="button"
                                 className="btn-table-action btn-reject"
-                                onClick={() => handleUpdateBorrowStatus(req.id, 'REJECTED')}
+                                onClick={() =>
+                                  setPendingAction({
+                                    kind: 'reject-borrow',
+                                    id: req.id,
+                                    title: 'Reject borrow request?',
+                                    message: `Reject ${req.user?.name || 'this patron'}'s borrow request for "${req.book?.title || 'this volume'}"?`,
+                                    confirmLabel: 'Reject request',
+                                  })
+                                }
                               >
                                 Reject
                               </button>
@@ -224,7 +255,7 @@ function AdminDashboardPage() {
                             <button
                               type="button"
                               className="btn-table-action btn-borrow"
-                              onClick={() => handleUpdateBorrowStatus(req.id, 'BORROWED')}
+                              onClick={() => executeBorrowStatusUpdate(req.id, 'BORROWED')}
                             >
                               Check Out
                             </button>
@@ -233,7 +264,7 @@ function AdminDashboardPage() {
                             <button
                               type="button"
                               className="btn-table-action btn-return"
-                              onClick={() => handleUpdateBorrowStatus(req.id, 'RETURNED')}
+                              onClick={() => executeBorrowStatusUpdate(req.id, 'RETURNED')}
                             >
                               Mark Returned
                             </button>
@@ -295,14 +326,22 @@ function AdminDashboardPage() {
                               <button
                                 type="button"
                                 className="btn-table-action btn-return"
-                                onClick={() => handleUpdateBookingStatus(b.id, 'COMPLETED')}
+                                onClick={() => executeBookingStatusUpdate(b.id, 'COMPLETED')}
                               >
                                 Complete
                               </button>
                               <button
                                 type="button"
                                 className="btn-table-action btn-reject"
-                                onClick={() => handleUpdateBookingStatus(b.id, 'CANCELLED')}
+                                onClick={() =>
+                                  setPendingAction({
+                                    kind: 'cancel-booking',
+                                    id: b.id,
+                                    title: 'Cancel space booking?',
+                                    message: `Cancel ${b.user?.name || 'this patron'}'s reservation for ${b.space?.name || 'this study space'}?`,
+                                    confirmLabel: 'Cancel booking',
+                                  })
+                                }
                               >
                                 Cancel
                               </button>
