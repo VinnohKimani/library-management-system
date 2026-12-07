@@ -33,10 +33,10 @@ This project directly supports **UN Sustainable Development Goal 4 (Quality Educ
 ## Features
 
 ### Patron-Facing Experience
-- **Editorial Archival UI & Real Book Covers:** Warm paper-and-ink design system pairing **Fraunces** (editorial serif), **DM Sans**, and **JetBrains Mono** with custom SVG iconography (zero emoji clutter), authentic 2:3 book cover photography (`BookCover.jsx` via `coverUrl` / Open Library Covers API with typographic cloth-bound fallback), accessible focus rings, and inline confirmation UX.
+- **Editorial Archival UI & Real Book Covers:** Warm paper-and-ink design system pairing **Fraunces** (editorial serif), **DM Sans**, and **JetBrains Mono** with custom SVG iconography (zero emoji clutter), authentic 2:3 book cover photography (`BookCover.jsx` via `coverUrl` / Open Library Covers API with typographic cloth-bound fallback), toast notifications (`ToastContext`), confirmation dialogs (`ConfirmModal`) on destructive actions, and accessible focus rings.
 - **Catalog Browsing & Live Search:** Responsive grid of `BookCard` components with debounced live search (by title or author), genre filtering, sorting (title, author, availability), and animated skeleton loading states.
 - **Book Detail Pages:** Full metadata view (ISBN, copy counts, genre description, publication date) plus patron reviews.
-- **Reading List Management:** Context + `useReducer` state (`ADD_BOOK`, `REMOVE_BOOK`, `CLEAR_LIST`, `MERGE_LIST`) persisted in `localStorage`, including guest-to-account reading list merging on login.
+- **Per-User Reading List Management:** Context + `useReducer` state (`ADD_BOOK`, `REMOVE_BOOK`, `CLEAR_LIST`, `MERGE_LIST`, `SET_LIST`) isolated per authenticated user (`readingList_<userId>`) in `localStorage`, including guest-to-account reading list merging on login and clean reset on sign-out.
 - **Authentication (Email/Password + Google OAuth) & Route Protection:** JWT-based registration and login (`/auth/register`, `/auth/login`, `/auth/google` via `google-auth-library` ID token verification) with rate-limited login (`@nestjs/throttler`) and `ProtectedRoute` guards.
 - **Study Space Reservations:** Controlled booking form wired to `GET /spaces`, `POST /bookings`, and `GET /bookings` with real-time `409 Conflict` overlap prevention.
 
@@ -93,8 +93,8 @@ library-management-system/
 ├── client/                       # React + Vite frontend
 │   ├── public/_redirects         # Netlify SPA fallback
 │   ├── src/
-│   │   ├── components/           # Navbar, BookCard, BookCover, BookGrid, SearchBar, GoogleSignInButton, Icons, ProtectedRoute
-│   │   ├── context/              # ReadingListContext (useReducer + localStorage)
+│   │   ├── components/           # Navbar, BookCard, BookCover, BookGrid, SearchBar, GoogleSignInButton, ConfirmModal, Icons, ProtectedRoute
+│   │   ├── context/              # ReadingListContext, ToastContext
 │   │   ├── pages/                # HomePage, BookDetail, LoginPage, RegisterPage, ReadingListPage, SpaceBookingPage, AdminDashboardPage
 │   │   ├── App.jsx
 │   │   └── main.jsx
@@ -179,21 +179,19 @@ npx tsc --noEmit
 
 ## Screenshots
 
-### 1. Catalog Home, Search, Genre Filter & Star Ratings
+### 1. Catalog Home (Editorial UI, Real Book Covers, Search, Genre Filter & Ratings)
 ![Catalog Home](docs/screenshots/catalog-home.jpg)
 
-### 2. Book Detail & Patron Reviews
+### 2. Book Detail & Reader Reviews Composer
 ![Book Detail](docs/screenshots/book-detail.jpg)
 
-### 3. Reading List & Borrow Request Submission
+### 3. Reading List & Checkout Summary
 ![Reading List](docs/screenshots/reading-list.jpg)
 
-![Borrow Request Submitted](docs/screenshots/borrow-submitted.jpg)
-
-### 4. Study Space Reservation Form
+### 4. Study Space Reservation Confirmation
 ![Space Booking](docs/screenshots/space-booking.jpg)
 
-### 5. Librarian Admin Dashboard (`/admin`)
+### 5. Librarian Circulation & Facility Desk (`/admin`)
 ![Admin Dashboard](docs/screenshots/admin-dashboard.jpg)
 
 ---

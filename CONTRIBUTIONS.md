@@ -36,4 +36,6 @@
      - **PR #6 (`feat/google-auth-and-book-covers`):** Added `POST /auth/google` (`google-auth-library`), `coverUrl` / `googleId` / `avatarUrl` schema migration, and `auth.service.spec.ts` (bringing tests to 6 unit suites / 27 tests and 9 E2E integration flows).
      - **PR #7 (`feat/editorial-ux-redesign-and-google-auth-ui`):** Removed generic emojis/template styling, applied editorial archival UX design, added real book cover photos, and integrated Google Sign-In UI.
      - **PR #8 (`docs/update-capstone-submission`):** Updated `README.md`, `DEPLOYMENT.md`, and `CONTRIBUTIONS.md` with Google Auth, book cover photography, and UX redesign updates.
+     - **PR #9 (`fix/reading-list-isolation-toasts-confirmations`):** Fixed per-user reading list isolation across login/logout, added `ToastContext` notifications, and added `ConfirmModal` dialogs for destructive actions.
+     - **PR #10 (`docs/refresh-screenshots-and-ux`):** Updated documentation and `docs/screenshots/` with refreshed production screenshots of the editorial UI.
    - Provisioned Neon PostgreSQL, ran production migrations and seeding, and deployed the frontend to Vercel and backend to Render.
