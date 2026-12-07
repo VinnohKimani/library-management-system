@@ -45,6 +45,7 @@ This document details how the **Library Management System** (`api/` + `client/` 
    - `JWT_SECRET` — Strong random secret for signing/verifying JWTs
    - `NODE_VERSION` — `20`
    - `FRONTEND_URL` — `https://library-management-system-blue-two.vercel.app` *(exact origin without trailing slash)*
+   - `GOOGLE_CLIENT_ID` — *(optional)* Google Cloud OAuth 2.0 Web Client ID for verifying Google Sign-In ID tokens on `POST /auth/google`
 
 ---
 
@@ -59,6 +60,7 @@ This document details how the **Library Management System** (`api/` + `client/` 
 3. Added SPA routing rewrites via `client/vercel.json` (and `client/public/_redirects` for Netlify compatibility) so refreshing deep links such as `/books/:id` or `/space-booking` routes back to `index.html` instead of returning a `404`.
 4. Added Environment Variable:
    - `VITE_API_URL` (Type: **Config**) = `https://library-management-api-0wu7.onrender.com` *(no trailing slash)*
+   - `VITE_GOOGLE_CLIENT_ID` (Type: **Config**, optional) = matching Google Cloud OAuth 2.0 Web Client ID for Google Sign-In button rendering (add your Vercel and `http://localhost:5173` origins under Authorized JavaScript origins in Google Cloud Console)
 5. Triggered a fresh **Redeploy** after setting `VITE_API_URL` so Vite bundled the production API URL into `dist/`.
 
 ---
